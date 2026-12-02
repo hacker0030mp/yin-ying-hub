@@ -7,7 +7,7 @@
 -- ==========================================
 
 -- โหลด Fluent UI Library และ Addons (คงไว้ตามต้นฉบับ)
-local Fluent = loadstring(game:HttpGet("https://github.com/hacker0030mp/yin-ying-hub/blob/01eb8df1cf3b1137493f3136a50cd7aff297508a/releases/latest/download/main.lua"))()
+local Fluent = loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/releases/latest/download/main.lua"))()
 local ConfigServer = loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Addons/ConfigServer.server.lua"))()
 local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Addons/SaveManager.lua"))()
 local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Addons/InterfaceManager.lua"))()
