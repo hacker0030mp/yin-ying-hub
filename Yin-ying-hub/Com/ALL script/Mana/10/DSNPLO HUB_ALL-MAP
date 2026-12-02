@@ -7,10 +7,10 @@
 -- ==========================================
 
 -- โหลด Fluent UI Library และ Addons (คงไว้ตามต้นฉบับ)
-local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
-local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua"))()
-local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua"))()
-
+local Fluent = loadstring(game:HttpGet("https://github.com/hacker0030mp/yin-ying-hub/blob/01eb8df1cf3b1137493f3136a50cd7aff297508a/releases/latest/download/main.lua"))()
+local ConfigServer = loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Addons/ConfigServer.server.lua"))()
+local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Addons/SaveManager.lua"))()
+local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Addons/InterfaceManager.lua"))()
 -- ==========================================
 -- บริการหลักของ Roblox (Services)
 -- ==========================================
@@ -22,6 +22,8 @@ local StatsService = game:GetService("Stats")
 local CoreGui = game:GetService("CoreGui")
 local Workspace = game:GetService("Workspace")
 local SoundService = game:GetService("SoundService")
+local VirtualUser = game:GetService("VirtualUser")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = Workspace.CurrentCamera
@@ -88,7 +90,7 @@ local ColorPresets = {
 }
 
 -- ==========================================
--- ระบบพจนานุกรมแปลภาษา (Localization System)
+-- ระบบพจนานุกรมแปลภาษา 2 ภาษา (Thai / English)
 -- ==========================================
 local Languages = {
     English = {
@@ -99,6 +101,8 @@ local Languages = {
         VisualsTab = "Visuals",
         WeaponTab = "Weapon",
         PlayerTab = "Player",
+        FarmTab = "Farm",
+        TeleportTab = "Teleport",
         MusicTab = "Music",
         StatsTab = "Performance",
         LogsTab = "Logs & UI",
@@ -106,6 +110,30 @@ local Languages = {
         LoadedMsg = "DSNPLO HUB (VORTEX DELTA) loaded successfully!",
         WatermarkBallTitle = "Watermark Ball & Dragon Ring",
         WatermarkBallDesc = "Show/hide floating logo watermark ball with rotating dragon ring",
+        AutoFarmTitle = "Auto Farm",
+        AutoFarmDesc = "Automatically farm targets/nodes in the map",
+        FarmSpeedTitle = "Speed in Farming",
+        FarmSpeedDesc = "Movement/action speed multiplier while farming",
+        FarmingMethodTitle = "Farming Methods",
+        FarmingMethodDesc = "Select how Auto Farm approaches & collects targets",
+        MoneyFarmAfkTitle = "Money Farm + AFK",
+        MoneyFarmAfkDesc = "Combine money farming with anti-AFK keep-alive",
+        PreventDeathTitle = "To Prevent Death",
+        PreventDeathDesc = "Auto-retreat to safe position when health is low",
+        AfkTitle = "AFK",
+        AfkDesc = "Prevent idle disconnect while AFK",
+        FarmMapTitle = "Farm Map",
+        FarmMapDesc = "Scan and teleport to farm zones/maps",
+        RebirthMyselfTitle = "Rebirth Myself",
+        RebirthMyselfDesc = "Trigger self-rebirth when ready",
+        RebirthPlayerTitle = "Rebirth Player",
+        RebirthPlayerDesc = "Trigger player/target rebirth helper",
+        TpTargetTitle = "Target Player",
+        TpToPlayerBtn = "Teleport to Selected Player",
+        TpPosInputTitle = "Custom Position (X, Y, Z)",
+        TpToPosBtn = "Teleport to Coordinates",
+        TpSetCurrentBtn = "Fill Current Position",
+        LangSwitchedMsg = "Switched language to English"
     },
     Thai = {
         WindowTitle = "DSNPLO HUB | VORTEX DELTA v",
@@ -115,6 +143,8 @@ local Languages = {
         VisualsTab = "การมองเห็น",
         WeaponTab = "ปรับปืน",
         PlayerTab = "ผู้เล่น",
+        FarmTab = "ฟาร์ม",
+        TeleportTab = "เทเลพลอต",
         MusicTab = "เพลง",
         StatsTab = "สถานะระบบ",
         LogsTab = "Logs & ปรับ UI",
@@ -122,10 +152,35 @@ local Languages = {
         LoadedMsg = "โหลด DSNPLO HUB ค่าย VORTEX DELTA สำเร็จแล้ว!",
         WatermarkBallTitle = "ลูกบอลโลโก้ลายน้ำ & ขอบวงล้อมังกร",
         WatermarkBallDesc = "เปิด/ปิดลูกบอลโลโก้ลายน้ำลอยตัวพร้อมขอบวงล้อลายมังกร",
+        AutoFarmTitle = "Auto Farm (ฟาร์มอัตโนมัติ)",
+        AutoFarmDesc = "ฟาร์มเป้าหมายหรือจุดเก็บของในแมพแบบอัตโนมัติ",
+        FarmSpeedTitle = "Speed in Farming (ความเร็วขณะฟาร์ม)",
+        FarmSpeedDesc = "กำหนดความเร็วในการเคลื่อนที่หรือเข้าหาเป้าหมายขณะฟาร์ม",
+        FarmingMethodTitle = "Farming Methods (รูปแบบการฟาร์ม)",
+        FarmingMethodDesc = "เลือกรูปแบบการฟาร์มของระบบ Auto Farm",
+        MoneyFarmAfkTitle = "Money Farm + AFK (ฟาร์มเงิน + กันหลุด)",
+        MoneyFarmAfkDesc = "ฟาร์มเงินต่อเนื่องพร้อมระบบกัน AFK อัตโนมัติ",
+        PreventDeathTitle = "To Prevent Death (กันตายอัตโนมัติ)",
+        PreventDeathDesc = "วาร์ปขึ้นที่ปลอดภัยเมื่อเลือดลดต่ำกว่าเกณฑ์ที่ตั้งไว้",
+        AfkTitle = "AFK (กันหลุดเมื่อยืนนิ่ง)",
+        AfkDesc = "ป้องกันการเตะออกจากห้องเมื่อปล่อยตัวละครทิ้งไว้",
+        FarmMapTitle = "Farm Map (โซน / แมพสำหรับฟาร์ม)",
+        FarmMapDesc = "สแกนหาโซน/แมพสำหรับฟาร์มและเทเลพอร์ตไปยังจุดนั้น",
+        RebirthMyselfTitle = "Rebirth Myself (รีเบิร์ธตัวเอง)",
+        RebirthMyselfDesc = "กดรีเบิร์ธตัวละครของเราอัตโนมัติหรือสั่งทำงานทันที",
+        RebirthPlayerTitle = "Rebirth Player (รีเบิร์ธผู้เล่น)",
+        RebirthPlayerDesc = "ส่งคำสั่ง/ตัวช่วยรีเบิร์ธสำหรับผู้เล่นเป้าหมายหรือรีโมทในแมพ",
+        TpTargetTitle = "เลือกผู้เล่นเป้าหมาย",
+        TpToPlayerBtn = "เทเลพอร์ตไปหาผู้เล่นที่เลือก",
+        TpPosInputTitle = "พิกัดที่ต้องการไป (X, Y, Z)",
+        TpToPosBtn = "เทเลพอร์ตไปยังพิกัด",
+        TpSetCurrentBtn = "ดึงพิกัดปัจจุบันมาใส่",
+        LangSwitchedMsg = "เปลี่ยนภาษาเป็นภาษาไทยเรียบร้อยแล้ว"
     }
 }
 
 local CurrentLang = Languages.Thai
+local CurrentLangCode = "Thai"
 
 -- ==========================================
 -- รายการเพลงทั้งหมด (42 เพลง)
@@ -246,6 +301,22 @@ local State = {
     Bhop = false,
     InfiniteJump = false,
 
+    -- สถานะหมวดหมู่ฟาร์ม (Farm States)
+    AutoFarm = false,
+    FarmSpeed = 60,
+    FarmingMethod = "Nearest Target (เข้าหาเป้าหมายใกล้สุด)",
+    MoneyFarmAfk = false,
+    PreventDeath = true,
+    PreventDeathHpThreshold = 30,
+    AntiAfk = false,
+    SelectedFarmZone = "",
+    AutoRebirthMyself = false,
+    SelectedRebirthPlayer = "",
+
+    -- สถานะหมวดหมู่เทเลพลอต (Teleport States)
+    SelectedTeleportPlayer = "",
+    CustomTeleportCoords = "0, 10, 0",
+
     MusicEnabled = false,
     MusicVolume = 0.5,
     MusicPlaybackSpeed = 1,
@@ -269,7 +340,7 @@ local function RefreshLogsText()
     if not LogsParagraph then return end
     local textToShow = ""
     if #LogEntries == 0 then
-        textToShow = "ยังไม่มีรายการบันทึก Logs ในรอบนี้"
+        textToShow = CurrentLangCode == "English" and "No logs recorded in this session yet." or "ยังไม่มีรายการบันทึก Logs ในรอบนี้"
     else
         local recent = {}
         local startIdx = math.max(1, #LogEntries - 14)
@@ -315,6 +386,8 @@ local Tabs = {
     Visuals = Window:AddTab({ Title = CurrentLang.VisualsTab, Icon = "eye" }),
     Weapon = Window:AddTab({ Title = CurrentLang.WeaponTab, Icon = "zap" }),
     Player = Window:AddTab({ Title = CurrentLang.PlayerTab, Icon = "user" }),
+    Farm = Window:AddTab({ Title = CurrentLang.FarmTab, Icon = "sprout" }),
+    Teleport = Window:AddTab({ Title = CurrentLang.TeleportTab, Icon = "map-pin" }),
     Music = Window:AddTab({ Title = CurrentLang.MusicTab, Icon = "music" }),
     Stats = Window:AddTab({ Title = CurrentLang.StatsTab, Icon = "activity" }),
     Logs = Window:AddTab({ Title = CurrentLang.LogsTab, Icon = "file-text" }),
@@ -451,17 +524,19 @@ do
             movedDistance = 0
             dragStart = Vector2.new(input.Position.X, input.Position.Y)
             startPos = WatermarkBallBtn.Position
+        end
+    end)
 
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then
-                    local wasClick = movedDistance < 8
-                    dragging = false
-                    if wasClick then
-                        pcall(function() Window:Minimize() end)
-                        PushLog("กดลูกบอลโลโก้ลายน้ำ VORTEX DELTA")
-                    end
+    WatermarkBallBtn.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if dragging then
+                local wasClick = movedDistance < 8
+                dragging = false
+                if wasClick then
+                    pcall(function() Window:Minimize() end)
+                    PushLog("กดลูกบอลโลโก้ลายน้ำ VORTEX DELTA")
                 end
-            end)
+            end
         end
     end)
 
@@ -557,6 +632,226 @@ local function ApplyMusic()
             MusicSound:Stop()
         end)
     end
+end
+
+-- ==========================================
+-- ตัวช่วยระบบเทเลพลอต (Teleport Helpers)
+-- ==========================================
+local function GetPlayerNamesList(includeSelf)
+    local list = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if includeSelf or plr ~= LocalPlayer then
+            table.insert(list, plr.Name)
+        end
+    end
+    table.sort(list)
+    if #list == 0 then
+        table.insert(list, LocalPlayer.Name)
+    end
+    return list
+end
+
+local function TeleportToCFrame(targetCF)
+    if not targetCF then return false end
+    local ok = pcall(function()
+        local char = LocalPlayer.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            hrp.CFrame = targetCF + Vector3.new(0, 3, 0)
+        end
+    end)
+    return ok
+end
+
+local function TeleportToPlayerName(plrName)
+    local targetPlr = Players:FindFirstChild(tostring(plrName))
+    if targetPlr and targetPlr.Character then
+        local hrp = targetPlr.Character:FindFirstChild("HumanoidRootPart") or targetPlr.Character:FindFirstChild("Head")
+        if hrp then
+            TeleportToCFrame(hrp.CFrame)
+            PushLog("Teleport -> Player: " .. targetPlr.Name)
+            return true
+        end
+    end
+    return false
+end
+
+local function ParseCoordsString(str)
+    local nums = {}
+    for n in string.gmatch(tostring(str or ""), "[-+]?%d*%.?%d+") do
+        table.insert(nums, tonumber(n))
+    end
+    if #nums >= 3 and nums[1] and nums[2] and nums[3] then
+        return CFrame.new(nums[1], nums[2], nums[3])
+    end
+    return nil
+end
+
+-- ==========================================
+-- ตัวช่วยระบบฟาร์ม (Farm Helpers)
+-- ==========================================
+local FarmZonesMap = {}
+
+local function ScanFarmZones()
+    FarmZonesMap = {}
+    local names = {}
+    local keywords = {"farm", "zone", "area", "spawn", "money", "cash", "coin", "mob", "enemy", "quest", "stage", "map", "island", "port"}
+
+    pcall(function()
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            local lowerName = string.lower(obj.Name)
+            local matched = false
+            for _, kw in ipairs(keywords) do
+                if string.find(lowerName, kw) then
+                    matched = true
+                    break
+                end
+            end
+
+            if matched then
+                local cf = nil
+                if obj:IsA("BasePart") then
+                    cf = obj.CFrame
+                elseif obj:IsA("Model") then
+                    local pivot = obj:GetPivot()
+                    cf = pivot
+                end
+
+                if cf then
+                    local key = obj.Name .. " [" .. tostring(math.floor(cf.Position.X)) .. "," .. tostring(math.floor(cf.Position.Z)) .. "]"
+                    if not FarmZonesMap[key] then
+                        FarmZonesMap[key] = cf
+                        table.insert(names, key)
+                    end
+                    if #names >= 40 then
+                        break
+                    end
+                end
+            end
+        end
+    end)
+
+    if #names == 0 then
+        local fallbackCF = CFrame.new(0, 10, 0)
+        pcall(function()
+            if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                fallbackCF = LocalPlayer.Character.HumanoidRootPart.CFrame
+            end
+        end)
+        local fallbackName = "Current / Default Area [0,0]"
+        FarmZonesMap[fallbackName] = fallbackCF
+        table.insert(names, fallbackName)
+    end
+
+    return names
+end
+
+local function FindBestFarmTargetPart()
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+
+    local bestPart = nil
+    local bestScore = math.huge
+    local targetKeywords = {"enemy", "mob", "npc", "dummy", "coin", "cash", "money", "gem", "orb", "drop", "node", "ore", "tree", "collect"}
+
+    pcall(function()
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if (obj:IsA("BasePart") and obj.Anchored == false) or (obj:IsA("Model") and obj:FindFirstChildOfClass("Humanoid")) then
+                local model = obj:IsA("Model") and obj or obj:FindFirstAncestorOfClass("Model")
+                if model and model ~= char and not Players:GetPlayerFromCharacter(model) then
+                    local hum = model:FindFirstChildOfClass("Humanoid")
+                    local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart or (obj:IsA("BasePart") and obj or nil)
+                    if root and (not hum or hum.Health > 0) then
+                        local dist = (root.Position - hrp.Position).Magnitude
+                        if dist < 2500 then
+                            local score = dist
+                            if State.FarmingMethod == "Highest HP / Boss (เน้นเป้าหมายพลังสูง)" and hum then
+                                score = dist - (hum.MaxHealth * 0.1)
+                            elseif State.FarmingMethod == "Money / Drops Priority (เน้นจุดเก็บ/เงิน)" then
+                                local n = string.lower(model.Name)
+                                for _, kw in ipairs(targetKeywords) do
+                                    if string.find(n, kw) then
+                                        score = dist * 0.4
+                                        break
+                                    end
+                                end
+                            end
+                            if score < bestScore then
+                                bestScore = score
+                                bestPart = root
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end)
+
+    return bestPart
+end
+
+local function TriggerRebirthRemote(extraArgs)
+    local firedCount = 0
+    local rebirthKeywords = {"rebirth", "prestige", "resetrank", "ascend"}
+
+    pcall(function()
+        for _, container in ipairs({ReplicatedStorage, Workspace}) do
+            for _, remote in ipairs(container:GetDescendants()) do
+                if remote:IsA("RemoteEvent") or remote:IsA("RemoteFunction") then
+                    local n = string.lower(remote.Name)
+                    for _, kw in ipairs(rebirthKeywords) do
+                        if string.find(n, kw) then
+                            if remote:IsA("RemoteEvent") then
+                                if extraArgs then
+                                    remote:FireServer(unpack(extraArgs))
+                                else
+                                    remote:FireServer()
+                                end
+                                firedCount += 1
+                            elseif remote:IsA("RemoteFunction") then
+                                if extraArgs then
+                                    remote:InvokeServer(unpack(extraArgs))
+                                else
+                                    remote:InvokeServer()
+                                end
+                                firedCount += 1
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+        end
+    end)
+
+    return firedCount
+end
+
+local function TriggerMoneyFarmStep()
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local moneyKeywords = {"money", "cash", "coin", "gem", "bank", "collect", "claim", "reward", "drop"}
+    pcall(function()
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("BasePart") then
+                local n = string.lower(obj.Name)
+                for _, kw in ipairs(moneyKeywords) do
+                    if string.find(n, kw) and (obj.Position - hrp.Position).Magnitude < 1200 then
+                        hrp.CFrame = obj.CFrame + Vector3.new(0, 2.5, 0)
+                        local prompt = obj:FindFirstChildOfClass("ProximityPrompt") or (obj.Parent and obj.Parent:FindFirstChildOfClass("ProximityPrompt"))
+                        if prompt and fireproximityprompt then
+                            fireproximityprompt(prompt)
+                        end
+                        break
+                    end
+                end
+            end
+        end
+    end)
 end
 
 -- ==========================================
@@ -691,7 +986,7 @@ do
 
     Tabs.Main:AddParagraph({
         Title = "DSNPLO HUB | ค่าย VORTEX DELTA",
-        Content = "ผู้จัดทำ: Yinyanghub_Olivia | ผู้ร่วมจัดทำ: GEMINI AI\nรองรับหลายแมพ เครื่องเล่นเพลง 42 เพลง ลูกบอลโลโก้ลายน้ำ และขอบวงล้อมังกร"
+        Content = "ผู้จัดทำ: Yinyanghub_Olivia | ผู้ร่วมจัดทำ: GEMINI AI\nรองรับหลายแมพ ระบบฟาร์ม เทเลพลอต เครื่องเล่นเพลง 42 เพลง ลูกบอลโลโก้ลายน้ำ และขอบวงล้อมังกร"
     })
 
     Tabs.Main:AddToggle("WatermarkBallMainToggle", {
@@ -975,7 +1270,283 @@ do
 end
 
 -- ==========================================
--- 6. TAB: เพลง (Music Player - 42 เพลง)
+-- 6. TAB: หมวดหมู่ฟาร์ม (Farm Category)
+-- ==========================================
+do
+    -- 1) auto farm
+    Tabs.Farm:AddToggle("AutoFarmToggle", {
+        Title = CurrentLang.AutoFarmTitle,
+        Description = CurrentLang.AutoFarmDesc,
+        Default = false,
+        Callback = function(v)
+            State.AutoFarm = v
+            PushLog("Auto Farm: " .. tostring(v))
+        end
+    })
+
+    -- 2) speed In farming
+    Tabs.Farm:AddSlider("FarmSpeedSlider", {
+        Title = CurrentLang.FarmSpeedTitle,
+        Description = CurrentLang.FarmSpeedDesc,
+        Default = 60, Min = 16, Max = 350, Rounding = 0,
+        Callback = function(v)
+            State.FarmSpeed = math.clamp(tonumber(v) or 60, 16, 350)
+        end
+    })
+
+    -- 3) Farming methods
+    Tabs.Farm:AddDropdown("FarmingMethodDropdown", {
+        Title = CurrentLang.FarmingMethodTitle,
+        Description = CurrentLang.FarmingMethodDesc,
+        Values = {
+            "Nearest Target (เข้าหาเป้าหมายใกล้สุด)",
+            "Money / Drops Priority (เน้นจุดเก็บ/เงิน)",
+            "Highest HP / Boss (เน้นเป้าหมายพลังสูง)"
+        },
+        Multi = false,
+        Default = 1,
+        Callback = function(v)
+            State.FarmingMethod = tostring(v)
+            PushLog("Farming Method: " .. State.FarmingMethod)
+        end
+    })
+
+    -- 4) Money Farm+AFK
+    Tabs.Farm:AddToggle("MoneyFarmAfkToggle", {
+        Title = CurrentLang.MoneyFarmAfkTitle,
+        Description = CurrentLang.MoneyFarmAfkDesc,
+        Default = false,
+        Callback = function(v)
+            State.MoneyFarmAfk = v
+            if v then
+                State.AntiAfk = true
+                pcall(function()
+                    if Options.AntiAfkToggle then Options.AntiAfkToggle:SetValue(true) end
+                end)
+            end
+            PushLog("Money Farm + AFK: " .. tostring(v))
+        end
+    })
+
+    -- 5) To prevent death
+    Tabs.Farm:AddToggle("PreventDeathToggle", {
+        Title = CurrentLang.PreventDeathTitle,
+        Description = CurrentLang.PreventDeathDesc,
+        Default = true,
+        Callback = function(v)
+            State.PreventDeath = v
+            PushLog("To Prevent Death: " .. tostring(v))
+        end
+    })
+
+    -- 6) AFK
+    Tabs.Farm:AddToggle("AntiAfkToggle", {
+        Title = CurrentLang.AfkTitle,
+        Description = CurrentLang.AfkDesc,
+        Default = false,
+        Callback = function(v)
+            State.AntiAfk = v
+            PushLog("AFK Protection: " .. tostring(v))
+        end
+    })
+
+    -- 7) Farm map
+    local initialZones = ScanFarmZones()
+    State.SelectedFarmZone = initialZones[1] or ""
+
+    local FarmZoneDropdown = Tabs.Farm:AddDropdown("FarmZoneDropdown", {
+        Title = CurrentLang.FarmMapTitle,
+        Description = CurrentLang.FarmMapDesc,
+        Values = initialZones,
+        Multi = false,
+        Default = 1,
+        Callback = function(v)
+            State.SelectedFarmZone = tostring(v)
+            PushLog("Selected Farm Map: " .. State.SelectedFarmZone)
+        end
+    })
+
+    Tabs.Farm:AddButton({
+        Title = "สแกนโซน / แมพฟาร์มใหม่ (Scan Farm Map)",
+        Callback = function()
+            local zones = ScanFarmZones()
+            State.SelectedFarmZone = zones[1] or ""
+            pcall(function()
+                if FarmZoneDropdown.SetValues then
+                    FarmZoneDropdown:SetValues(zones)
+                end
+                if FarmZoneDropdown.SetValue and zones[1] then
+                    FarmZoneDropdown:SetValue(zones[1])
+                end
+            end)
+            PushLog("Scanned Farm Zones: " .. tostring(#zones))
+            Fluent:Notify({ Title = "Farm Map", Content = "พบโซนฟาร์ม " .. #zones .. " จุด", Duration = 3 })
+        end
+    })
+
+    Tabs.Farm:AddButton({
+        Title = "เทเลพอร์ตไปยังโซนฟาร์มที่เลือก (TP Farm Map)",
+        Callback = function()
+            local cf = FarmZonesMap[State.SelectedFarmZone]
+            if cf and TeleportToCFrame(cf) then
+                PushLog("TP to Farm Map: " .. State.SelectedFarmZone)
+                Fluent:Notify({ Title = "Farm Map", Content = "วาร์ปไปที่ " .. State.SelectedFarmZone .. " แล้ว", Duration = 3 })
+            end
+        end
+    })
+
+    -- 8) Rebirth myself
+    Tabs.Farm:AddToggle("AutoRebirthMyselfToggle", {
+        Title = "Auto " .. CurrentLang.RebirthMyselfTitle,
+        Description = CurrentLang.RebirthMyselfDesc,
+        Default = false,
+        Callback = function(v)
+            State.AutoRebirthMyself = v
+            PushLog("Auto Rebirth Myself: " .. tostring(v))
+        end
+    })
+
+    Tabs.Farm:AddButton({
+        Title = CurrentLang.RebirthMyselfTitle .. " (Now)",
+        Callback = function()
+            local fired = TriggerRebirthRemote({LocalPlayer.Name})
+            PushLog("Rebirth Myself triggered (remotes: " .. tostring(fired) .. ")")
+            Fluent:Notify({ Title = "Rebirth Myself", Content = "ส่งคำสั่ง Rebirth แล้ว (" .. fired .. " remotes)", Duration = 3 })
+        end
+    })
+
+    -- 9) Rebirth Player
+    local initialRebirthPlayers = GetPlayerNamesList(true)
+    State.SelectedRebirthPlayer = initialRebirthPlayers[1] or LocalPlayer.Name
+
+    local RebirthPlayerDropdown = Tabs.Farm:AddDropdown("RebirthPlayerDropdown", {
+        Title = CurrentLang.RebirthPlayerTitle,
+        Description = CurrentLang.RebirthPlayerDesc,
+        Values = initialRebirthPlayers,
+        Multi = false,
+        Default = 1,
+        Callback = function(v)
+            State.SelectedRebirthPlayer = tostring(v)
+            PushLog("Selected Rebirth Player: " .. State.SelectedRebirthPlayer)
+        end
+    })
+
+    Tabs.Farm:AddButton({
+        Title = "รีเฟรชรายชื่อผู้เล่น (Refresh Players)",
+        Callback = function()
+            local list = GetPlayerNamesList(true)
+            State.SelectedRebirthPlayer = list[1] or LocalPlayer.Name
+            pcall(function()
+                if RebirthPlayerDropdown.SetValues then
+                    RebirthPlayerDropdown:SetValues(list)
+                end
+                if RebirthPlayerDropdown.SetValue and list[1] then
+                    RebirthPlayerDropdown:SetValue(list[1])
+                end
+            end)
+            PushLog("Refreshed Rebirth Player list")
+        end
+    })
+
+    Tabs.Farm:AddButton({
+        Title = CurrentLang.RebirthPlayerTitle .. " (Execute)",
+        Callback = function()
+            local targetName = State.SelectedRebirthPlayer ~= "" and State.SelectedRebirthPlayer or LocalPlayer.Name
+            local targetPlr = Players:FindFirstChild(targetName)
+            local fired = TriggerRebirthRemote({targetPlr or targetName, targetName})
+            PushLog("Rebirth Player -> " .. targetName .. " (remotes: " .. tostring(fired) .. ")")
+            Fluent:Notify({ Title = "Rebirth Player", Content = "ส่งคำสั่งให้ " .. targetName .. " แล้ว", Duration = 3 })
+        end
+    })
+end
+
+-- ==========================================
+-- 7. TAB: หมวดหมู่เทเลพลอต (Teleport Category)
+-- ==========================================
+do
+    local initialTpPlayers = GetPlayerNamesList(false)
+    State.SelectedTeleportPlayer = initialTpPlayers[1] or ""
+
+    local TpPlayerDropdown = Tabs.Teleport:AddDropdown("TeleportPlayerDropdown", {
+        Title = CurrentLang.TpTargetTitle,
+        Values = initialTpPlayers,
+        Multi = false,
+        Default = 1,
+        Callback = function(v)
+            State.SelectedTeleportPlayer = tostring(v)
+        end
+    })
+
+    Tabs.Teleport:AddButton({
+        Title = CurrentLang.TpToPlayerBtn,
+        Callback = function()
+            if not TeleportToPlayerName(State.SelectedTeleportPlayer) then
+                Fluent:Notify({ Title = "Teleport", Content = "ไม่พบตัวละครผู้เล่นเป้าหมาย", Duration = 3 })
+            end
+        end
+    })
+
+    Tabs.Teleport:AddButton({
+        Title = "รีเฟรชรายชื่อผู้เล่น (Refresh Player List)",
+        Callback = function()
+            local list = GetPlayerNamesList(false)
+            State.SelectedTeleportPlayer = list[1] or ""
+            pcall(function()
+                if TpPlayerDropdown.SetValues then
+                    TpPlayerDropdown:SetValues(list)
+                end
+                if TpPlayerDropdown.SetValue and list[1] then
+                    TpPlayerDropdown:SetValue(list[1])
+                end
+            end)
+            PushLog("Refreshed Teleport Player list")
+        end
+    })
+
+    local TpCoordInput = Tabs.Teleport:AddInput("TeleportCoordInput", {
+        Title = CurrentLang.TpPosInputTitle,
+        Default = State.CustomTeleportCoords,
+        Placeholder = "0, 10, 0",
+        Numeric = false,
+        Finished = true,
+        Callback = function(text)
+            State.CustomTeleportCoords = tostring(text)
+        end
+    })
+
+    Tabs.Teleport:AddButton({
+        Title = CurrentLang.TpToPosBtn,
+        Callback = function()
+            local cf = ParseCoordsString(State.CustomTeleportCoords)
+            if cf and TeleportToCFrame(cf) then
+                PushLog("Teleport -> Coords: " .. State.CustomTeleportCoords)
+            else
+                Fluent:Notify({ Title = "Teleport", Content = "รูปแบบพิกัดไม่ถูกต้อง (ตัวอย่าง: 100, 20, -50)", Duration = 3 })
+            end
+        end
+    })
+
+    Tabs.Teleport:AddButton({
+        Title = CurrentLang.TpSetCurrentBtn,
+        Callback = function()
+            pcall(function()
+                local char = LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local formatted = string.format("%.1f, %.1f, %.1f", hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
+                    State.CustomTeleportCoords = formatted
+                    if TpCoordInput and TpCoordInput.SetValue then
+                        TpCoordInput:SetValue(formatted)
+                    end
+                    PushLog("Captured Current Pos: " .. formatted)
+                end
+            end)
+        end
+    })
+end
+
+-- ==========================================
+-- 8. TAB: เพลง (Music Player - 42 เพลง)
 -- ==========================================
 do
     Tabs.Music:AddToggle("MusicToggle", {
@@ -1059,7 +1630,7 @@ do
 end
 
 -- ==========================================
--- 7. TAB: สถานะระบบ (Performance & Loops)
+-- 9. TAB: สถานะระบบ (Performance & Loops)
 -- ==========================================
 do
     local FpsParagraph = Tabs.Stats:AddParagraph({ Title = "อัตราเฟรมเรต (FPS)", Content = "กำลังคำนวณ..." })
@@ -1068,6 +1639,18 @@ do
 
     local LastUpdate = 0
     local CurrentFPS = 60
+    local LastFarmTick = 0
+    local LastAfkTick = 0
+    local LastRebirthTick = 0
+
+    LocalPlayer.Idled:Connect(function()
+        if State.AntiAfk or State.MoneyFarmAfk then
+            pcall(function()
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton2(Vector2.new())
+            end)
+        end
+    end)
 
     RunService.RenderStepped:Connect(function(dt)
         if tick() - LastUpdate >= 0.5 then
@@ -1111,8 +1694,18 @@ do
             local hum = char and char:FindFirstChildOfClass("Humanoid")
             local hrp = char and char:FindFirstChild("HumanoidRootPart")
             if hum and hrp then
-                if hum.WalkSpeed ~= State.WalkSpeed then
-                    hum.WalkSpeed = State.WalkSpeed
+                -- To prevent death
+                if State.PreventDeath and hum.Health > 0 and hum.MaxHealth > 0 then
+                    local hpPct = (hum.Health / hum.MaxHealth) * 100
+                    if hpPct <= State.PreventDeathHpThreshold then
+                        hrp.AssemblyLinearVelocity = Vector3.zero
+                        hrp.CFrame = hrp.CFrame + Vector3.new(0, 65, 0)
+                    end
+                end
+
+                local desiredSpeed = State.AutoFarm and math.max(State.WalkSpeed, State.FarmSpeed) or State.WalkSpeed
+                if hum.WalkSpeed ~= desiredSpeed then
+                    hum.WalkSpeed = desiredSpeed
                 end
                 hum.UseJumpPower = true
                 if hum.JumpPower ~= State.JumpPower then
@@ -1131,7 +1724,45 @@ do
                     if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += Camera.CFrame.RightVector end
                     if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
                     if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then moveDir -= Vector3.new(0, 1, 0) end
+                    if moveDir.Magnitude == 0 and hum.MoveDirection.Magnitude > 0 then
+                        moveDir = hum.MoveDirection
+                    end
                     hrp.AssemblyLinearVelocity = moveDir.Magnitude > 0 and (moveDir.Unit * State.FlySpeed) or Vector3.zero
+                end
+
+                -- Auto Farm & Money Farm + AFK step
+                if (State.AutoFarm or State.MoneyFarmAfk) and (tick() - LastFarmTick >= 0.25) then
+                    LastFarmTick = tick()
+                    if State.AutoFarm then
+                        local targetPart = FindBestFarmTargetPart()
+                        if targetPart then
+                            local offset = targetPart.CFrame.LookVector * -4 + Vector3.new(0, 2, 0)
+                            local goalPos = targetPart.Position + offset
+                            local delta = goalPos - hrp.Position
+                            if delta.Magnitude > 1 then
+                                local stepDist = math.min(delta.Magnitude, (State.FarmSpeed * 0.25))
+                                hrp.CFrame = CFrame.new(hrp.Position + (delta.Unit * stepDist), targetPart.Position)
+                            end
+                        end
+                    end
+                    if State.MoneyFarmAfk then
+                        TriggerMoneyFarmStep()
+                    end
+                end
+
+                -- Anti-AFK periodic heartbeat
+                if (State.AntiAfk or State.MoneyFarmAfk) and (tick() - LastAfkTick >= 45) then
+                    LastAfkTick = tick()
+                    pcall(function()
+                        VirtualUser:CaptureController()
+                        VirtualUser:ClickButton2(Vector2.new())
+                    end)
+                end
+
+                -- Auto Rebirth Myself
+                if State.AutoRebirthMyself and (tick() - LastRebirthTick >= 3) then
+                    LastRebirthTick = tick()
+                    TriggerRebirthRemote({LocalPlayer.Name})
                 end
             end
         end)
@@ -1168,7 +1799,7 @@ do
     Players.PlayerAdded:Connect(HookCharacter)
 
     task.spawn(function()
-        while not Fluent.Unloaded do
+        while not (Fluent and Fluent.Unloaded) do
             task.wait(0.5)
             pcall(function()
                 local livePing = math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
@@ -1185,7 +1816,7 @@ do
 end
 
 -- ==========================================
--- 8. TAB: Logs & ปรับ UI (ลูกบอลโลโก้ลายน้ำ + วงล้อมังกร + ชุดสี + Logs)
+-- 10. TAB: Logs & ปรับ UI (ลูกบอลโลโก้ลายน้ำ + วงล้อมังกร + ชุดสี + Logs)
 -- ==========================================
 do
     Tabs.Logs:AddDropdown("BallShapeDropdown", {
@@ -1268,8 +1899,37 @@ do
 end
 
 -- ==========================================
--- 9. TAB: การตั้งค่า (Settings & Credits)
+-- 11. TAB: การตั้งค่า & ระบบ 2 ภาษา (Settings & Dual Language)
 -- ==========================================
+local function ApplyLanguage(langKey)
+    local chosen = Languages[langKey] or Languages.Thai
+    CurrentLang = chosen
+    CurrentLangCode = (langKey == "English") and "English" or "Thai"
+
+    pcall(function()
+        if Window.SetTitle then Window:SetTitle(chosen.WindowTitle .. Fluent.Version) end
+        if Tabs.Main and Tabs.Main.SetTitle then Tabs.Main:SetTitle(chosen.MainTab) end
+        if Tabs.Aimbot and Tabs.Aimbot.SetTitle then Tabs.Aimbot:SetTitle(chosen.AimbotTab) end
+        if Tabs.Visuals and Tabs.Visuals.SetTitle then Tabs.Visuals:SetTitle(chosen.VisualsTab) end
+        if Tabs.Weapon and Tabs.Weapon.SetTitle then Tabs.Weapon:SetTitle(chosen.WeaponTab) end
+        if Tabs.Player and Tabs.Player.SetTitle then Tabs.Player:SetTitle(chosen.PlayerTab) end
+        if Tabs.Farm and Tabs.Farm.SetTitle then Tabs.Farm:SetTitle(chosen.FarmTab) end
+        if Tabs.Teleport and Tabs.Teleport.SetTitle then Tabs.Teleport:SetTitle(chosen.TeleportTab) end
+        if Tabs.Music and Tabs.Music.SetTitle then Tabs.Music:SetTitle(chosen.MusicTab) end
+        if Tabs.Stats and Tabs.Stats.SetTitle then Tabs.Stats:SetTitle(chosen.StatsTab) end
+        if Tabs.Logs and Tabs.Logs.SetTitle then Tabs.Logs:SetTitle(chosen.LogsTab) end
+        if Tabs.Settings and Tabs.Settings.SetTitle then Tabs.Settings:SetTitle(chosen.SettingsTab) end
+    end)
+
+    RefreshLogsText()
+    PushLog(chosen.LangSwitchedMsg)
+    Fluent:Notify({
+        Title = BrandInfo.BrandName .. " • Language",
+        Content = chosen.LangSwitchedMsg,
+        Duration = 3
+    })
+end
+
 do
     Tabs.Settings:AddParagraph({
         Title = "เครดิตผู้จัดทำ (Credits)",
@@ -1277,19 +1937,17 @@ do
     })
 
     local LangDropdown = Tabs.Settings:AddDropdown("LanguageSelector", {
-        Title = "ภาษา / Language",
+        Title = "ภาษา / Language (ไทย / English)",
         Values = {"ไทย (Thai)", "English"},
         Multi = false,
         Default = 1
     })
 
     LangDropdown:OnChanged(function(Value)
-        if Value == "ไทย (Thai)" then
-            CurrentLang = Languages.Thai
-            PushLog("เปลี่ยนภาษาเป็น: ไทย")
-        elseif Value == "English" then
-            CurrentLang = Languages.English
-            PushLog("Changed language to: English")
+        if Value == "English" then
+            ApplyLanguage("English")
+        else
+            ApplyLanguage("Thai")
         end
     end)
 
