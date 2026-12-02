@@ -11,7 +11,7 @@ local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
 
 -- ตั้งค่าคีย์หลักเพียง 1 คีย์ และลิงก์สคริปต์หลัก (Raw URL)
-local SINGLE_KEY = "DSNPLO-VORTEX-DELTA-KEY"
+local SINGLE_KEY = "DSNPLO-VORTEX-DELTA"
 local MAIN_SCRIPT_URL = "https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/main/Yin-ying-hub/Com/ALL%20script/Mana/10/DSNPLO%20HUB_ALL-MAP"
 local LOGO_IMAGE_ID = "rbxassetid://109313395011601"
 
@@ -95,7 +95,7 @@ KeyBox.Size = UDim2.new(1, -24, 0, 36)
 KeyBox.Position = UDim2.fromOffset(12, 66)
 KeyBox.BackgroundColor3 = Color3.fromRGB(28, 32, 46)
 KeyBox.Text = ""
-KeyBox.PlaceholderText = "กรอกคีย์ (Key: DSNPLO-VORTEX-DELTA-KEY)"
+KeyBox.PlaceholderText = "กรอกคีย์ (Key: DSNPLO-VORTEX-DELTA)"
 KeyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
 KeyBox.PlaceholderColor3 = Color3.fromRGB(140, 148, 170)
 KeyBox.Font = Enum.Font.Gotham
