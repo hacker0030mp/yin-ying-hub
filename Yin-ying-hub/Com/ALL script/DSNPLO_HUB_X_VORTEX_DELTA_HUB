@@ -1,0 +1,4 @@
+-- ====================================
+-- DSNPLO HUB
+-- ====================================
+ loadstring(game:HttpGet("https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Yin-ying-hub/Com/ALL%20script/Mana/10/Docs%201/minus.lua", true))()
