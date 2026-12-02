@@ -1,0 +1,1321 @@
+-- ==========================================
+-- BRAND / PROJECT : DSNPLO HUB
+-- STUDIO / CAMP   : VORTEX DELTA
+-- CREATOR         : Yinyanghub_Olivia
+-- CO-CREATOR      : GEMINI AI
+-- ==========================================
+
+-- โหลด Fluent UI Library และ Addons
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua"))()
+local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/InterfaceManager.lua"))()
+
+-- ==========================================
+-- บริการหลักของ Roblox (Services)
+-- ==========================================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local StatsService = game:GetService("Stats")
+local CoreGui = game:GetService("CoreGui")
+local Workspace = game:GetService("Workspace")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+
+-- ==========================================
+-- ข้อมูลแบรนด์ / ค่าย / ผู้จัดทำ / โลโก้ชั่วคราว
+-- ==========================================
+local BrandInfo = {
+    BrandName = "DSNPLO HUB",
+    StudioName = "VORTEX DELTA",
+    Creator = "Yinyanghub_Olivia",
+    CoCreator = "GEMINI AI",
+    LogoAssetId = "rbxassetid://109313395011601", -- โลโก้ชั่วคราว (สามารถเปลี่ยน ID ใหม่ได้ภายหลัง)
+    CustomLogoFile = "vortex_delta_logo.png"
+}
+
+local function ResolveLogoImage()
+    local resolved = BrandInfo.LogoAssetId
+    pcall(function()
+        if isfile and getcustomasset and isfile(BrandInfo.CustomLogoFile) then
+            resolved = getcustomasset(BrandInfo.CustomLogoFile)
+        end
+    end)
+    return resolved
+end
+
+-- ==========================================
+-- ชุดธีมสี UI สำเร็จรูป (UI Color Presets)
+-- ==========================================
+local ColorPresets = {
+    ["Vortex Neon"] = {
+        Accent = Color3.fromRGB(0, 210, 255),
+        Panel = Color3.fromRGB(16, 20, 34),
+        Glow = Color3.fromRGB(175, 95, 255),
+        Text = Color3.fromRGB(242, 248, 255)
+    },
+    ["Dragon Crimson"] = {
+        Accent = Color3.fromRGB(255, 65, 95),
+        Panel = Color3.fromRGB(34, 16, 22),
+        Glow = Color3.fromRGB(255, 165, 55),
+        Text = Color3.fromRGB(255, 240, 244)
+    },
+    ["Emerald Vortex"] = {
+        Accent = Color3.fromRGB(45, 225, 145),
+        Panel = Color3.fromRGB(16, 32, 27),
+        Glow = Color3.fromRGB(130, 255, 195),
+        Text = Color3.fromRGB(238, 255, 247)
+    },
+    ["Violet Delta"] = {
+        Accent = Color3.fromRGB(175, 110, 255),
+        Panel = Color3.fromRGB(26, 18, 40),
+        Glow = Color3.fromRGB(90, 220, 255),
+        Text = Color3.fromRGB(248, 242, 255)
+    }
+}
+
+-- ==========================================
+-- ระบบพจนานุกรมแปลภาษา (Localization System)
+-- ==========================================
+local Languages = {
+    English = {
+        WindowTitle = "DSNPLO HUB | VORTEX DELTA v",
+        WindowSubTitle = "By Yinyanghub_Olivia & GEMINI AI",
+        MainTab = "Main",
+        AimbotTab = "Aimbot",
+        VisualsTab = "Visuals",
+        WeaponTab = "Weapon",
+        PlayerTab = "Player",
+        MusicTab = "Music",
+        StatsTab = "Performance",
+        LogsTab = "Logs & UI",
+        SettingsTab = "Settings",
+        LoadedMsg = "DSNPLO HUB (VORTEX DELTA) loaded successfully!",
+        CircleModeTitle = "Floating Widget (FPS / Ping)",
+        CircleModeDesc = "Toggle floating widget with 3 shapes & dragon ring border",
+    },
+    Thai = {
+        WindowTitle = "DSNPLO HUB | VORTEX DELTA v",
+        WindowSubTitle = "ผู้จัดทำ: Yinyanghub_Olivia | ผู้ร่วมจัดทำ: GEMINI AI",
+        MainTab = "หน้าหลัก",
+        AimbotTab = "ล็อกเป้า",
+        VisualsTab = "การมองเห็น",
+        WeaponTab = "ปรับปืน",
+        PlayerTab = "ผู้เล่น",
+        MusicTab = "เพลง",
+        StatsTab = "สถานะระบบ",
+        LogsTab = "Logs & ปรับ UI",
+        SettingsTab = "การตั้งค่า",
+        LoadedMsg = "โหลด DSNPLO HUB ค่าย VORTEX DELTA สำเร็จแล้ว!",
+        CircleModeTitle = "ปุ่มลอยตัวแสดง FPS / Ping",
+        CircleModeDesc = "เปิด/ปิดปุ่มลอยตัว ปรับได้ 3 รูปแบบ พร้อมขอบวงล้อลายมังกร",
+    }
+}
+
+local CurrentLang = Languages.Thai
+
+-- ==========================================
+-- รายการเพลงทั้งหมด (42 เพลง)
+-- ==========================================
+local PlaylistOrder = {
+    "01. MONTAGEM MYTHICAL",
+    "02. MONTAGEM (VALERIAN)",
+    "03. RAYA FUNK 15",
+    "04. SON6F0RMYD34TH",
+    "05. SEONES FUNK / ELECTROSOULS (Slowed)",
+    "06. Midnight Winter (Fall from the sky)",
+    "07. WYW MY SWEETIE",
+    "08. I LOVE YOU SO JUMPSTYLE",
+    "09. KLYN - Slowed",
+    "10. mthu - it's like i'm not even here",
+    "11. PT 24 (D冇)",
+    "12. fuera del planeta",
+    "13. Evade ID 1 (azu♩)",
+    "14. Evade ID 2 (azu♩)",
+    "15. RANSOM - Lil Tecca",
+    "16. Evade ID 3 (azu♩)",
+    "17. Zero in Bloo... (DMC)",
+    "18. PH68 (ARAKI)",
+    "19. EXE FUNK",
+    "20. nothing would go (Yoi Katel)",
+    "21. BAD HAPPENING FUNK",
+    "22. LOW CORTISOL",
+    "23. ANALOG HORRORR FUNK",
+    "24. MENTE MÁ",
+    "25. HEAVENLY JUMPSTYLE",
+    "26. La cheyenne",
+    "27. So low the life",
+    "28. Happy Halloween 1 (azu♩)",
+    "29. Happy Halloween 2 (azu♩)",
+    "30. Happy Halloween 3 (azu♩)",
+    "31. RUN IT BACK",
+    "32. Chill Beat (Default)",
+    "33. Electronic Vibe (Default)",
+    "34. Action Synth (Default)",
+    "35. Lo-Fi Night (Default)",
+    "36. Cyberpunk Pulse (Default)",
+    "37. Arcade Rush (Default)",
+    "38. Sunset Drive (Default)",
+    "39. Bass Drop (Default)",
+    "40. Ambient Space (Default)",
+    "41. Neon Dreams (Default)",
+    "42. Fast Tempo (Default)"
+}
+
+local Playlist = {
+    ["01. MONTAGEM MYTHICAL"] = "rbxassetid://100445891492135",
+    ["02. MONTAGEM (VALERIAN)"] = "rbxassetid://91292083732431",
+    ["03. RAYA FUNK 15"] = "rbxassetid://113166505557456",
+    ["04. SON6F0RMYD34TH"] = "rbxassetid://97830617915652",
+    ["05. SEONES FUNK / ELECTROSOULS (Slowed)"] = "rbxassetid://84905694191715",
+    ["06. Midnight Winter (Fall from the sky)"] = "rbxassetid://115590187881251",
+    ["07. WYW MY SWEETIE"] = "rbxassetid://78628440737742",
+    ["08. I LOVE YOU SO JUMPSTYLE"] = "rbxassetid://131483103484346",
+    ["09. KLYN - Slowed"] = "rbxassetid://90521568613709",
+    ["10. mthu - it's like i'm not even here"] = "rbxassetid://83707813531588",
+    ["11. PT 24 (D冇)"] = "rbxassetid://139945126932727",
+    ["12. fuera del planeta"] = "rbxassetid://121242462527636",
+    ["13. Evade ID 1 (azu♩)"] = "rbxassetid://86317637164248",
+    ["14. Evade ID 2 (azu♩)"] = "rbxassetid://105828916140935",
+    ["15. RANSOM - Lil Tecca"] = "rbxassetid://111098375937975",
+    ["16. Evade ID 3 (azu♩)"] = "rbxassetid://116340302813502",
+    ["17. Zero in Bloo... (DMC)"] = "rbxassetid://109473586258688",
+    ["18. PH68 (ARAKI)"] = "rbxassetid://121559463895939",
+    ["19. EXE FUNK"] = "rbxassetid://131415306381990",
+    ["20. nothing would go (Yoi Katel)"] = "rbxassetid://106313756648332",
+    ["21. BAD HAPPENING FUNK"] = "rbxassetid://111621504412077",
+    ["22. LOW CORTISOL"] = "rbxassetid://110919391228823",
+    ["23. ANALOG HORRORR FUNK"] = "rbxassetid://112214814544629",
+    ["24. MENTE MÁ"] = "rbxassetid://98337901681441",
+    ["25. HEAVENLY JUMPSTYLE"] = "rbxassetid://139945126932727",
+    ["26. La cheyenne"] = "rbxassetid://107553113067574",
+    ["27. So low the life"] = "rbxassetid://90089940136467",
+    ["28. Happy Halloween 1 (azu♩)"] = "rbxassetid://103004860327851",
+    ["29. Happy Halloween 2 (azu♩)"] = "rbxassetid://110398343528156",
+    ["30. Happy Halloween 3 (azu♩)"] = "rbxassetid://138863509657081",
+    ["31. RUN IT BACK"] = "rbxassetid://111938859203724",
+    ["32. Chill Beat (Default)"] = "rbxassetid://1837849285",
+    ["33. Electronic Vibe (Default)"] = "rbxassetid://1843404009",
+    ["34. Action Synth (Default)"] = "rbxassetid://1836009427",
+    ["35. Lo-Fi Night (Default)"] = "rbxassetid://1845554017",
+    ["36. Cyberpunk Pulse (Default)"] = "rbxassetid://1837467139",
+    ["37. Arcade Rush (Default)"] = "rbxassetid://1846458016",
+    ["38. Sunset Drive (Default)"] = "rbxassetid://1838672863",
+    ["39. Bass Drop (Default)"] = "rbxassetid://1841695033",
+    ["40. Ambient Space (Default)"] = "rbxassetid://1836009265",
+    ["41. Neon Dreams (Default)"] = "rbxassetid://1843497734",
+    ["42. Fast Tempo (Default)"] = "rbxassetid://1837768517"
+}
+
+-- ==========================================
+-- สถานะการทำงานของฟังก์ชัน (Global States)
+-- ==========================================
+local State = {
+    Aimbot = false,
+    TriggerBot = false,
+    TeamCheck = true,
+    WallCheck = true,
+    AimPart = "Head",
+    Smoothness = 5,
+    ShowFov = true,
+    FovSize = 100,
+
+    EspHighlight = false,
+    EspColor = Color3.fromRGB(255, 50, 50),
+    Fullbright = false,
+    Crosshair = false,
+
+    WalkSpeed = 16,
+    JumpPower = 50,
+    Fly = false,
+    FlySpeed = 50,
+    Noclip = false,
+    Bhop = false,
+    InfiniteJump = false,
+
+    MusicEnabled = false,
+    MusicVolume = 0.5,
+    MusicPlaybackSpeed = 1,
+    CurrentSoundId = Playlist[PlaylistOrder[1]],
+
+    ColorPreset = "Vortex Neon",
+    UIScale = 0.85,
+    ShortBgAnim = true,
+    WatermarkVisible = true,
+    WatermarkIconVisible = true,
+    WidgetShapeMode = "วงกลม (Circle)", -- 3 รูปแบบ: วงกลม, สี่เหลี่ยมมุมฉาก (ไม่มีขอบโค้ง), สี่เหลี่ยมขอบโค้ง
+    DragonRingEnabled = true
+}
+
+-- ==========================================
+-- ระบบบันทึก Logs ของ UI
+-- ==========================================
+local LogEntries = {}
+local LogsParagraph = nil
+
+local function RefreshLogsText()
+    if LogsParagraph then
+        if #LogEntries == 0 then
+            LogsParagraph.Content = "ยังไม่มีรายการบันทึก Logs ในรอบนี้"
+        else
+            local recent = {}
+            local startIdx = math.max(1, #LogEntries - 12)
+            for i = startIdx, #LogEntries do
+                table.insert(recent, LogEntries[i])
+            end
+            LogsParagraph.Content = table.concat(recent, "\n")
+        end
+    end
+end
+
+local function PushLog(msg)
+    local timestamp = os.date("%H:%M:%S")
+    table.insert(LogEntries, "[" .. timestamp .. "] " .. tostring(msg))
+    if #LogEntries > 100 then
+        table.remove(LogEntries, 1)
+    end
+    RefreshLogsText()
+end
+
+-- ==========================================
+-- สร้างหน้าต่างหลัก (ขนาดกะทัดรัดสำหรับมือถือ)
+-- ==========================================
+local Window = Fluent:CreateWindow({
+    Title = CurrentLang.WindowTitle .. Fluent.Version,
+    SubTitle = CurrentLang.WindowSubTitle,
+    TabWidth = 115,
+    Size = UDim2.fromOffset(430, 275),
+    Acrylic = true,
+    Theme = "Dark",
+    MinimizeKey = Enum.KeyCode.LeftControl
+})
+
+local Tabs = {
+    Main = Window:AddTab({ Title = CurrentLang.MainTab, Icon = "home" }),
+    Aimbot = Window:AddTab({ Title = CurrentLang.AimbotTab, Icon = "crosshair" }),
+    Visuals = Window:AddTab({ Title = CurrentLang.VisualsTab, Icon = "eye" }),
+    Weapon = Window:AddTab({ Title = CurrentLang.WeaponTab, Icon = "zap" }),
+    Player = Window:AddTab({ Title = CurrentLang.PlayerTab, Icon = "user" }),
+    Music = Window:AddTab({ Title = CurrentLang.MusicTab, Icon = "music" }),
+    Stats = Window:AddTab({ Title = CurrentLang.StatsTab, Icon = "activity" }),
+    Logs = Window:AddTab({ Title = CurrentLang.LogsTab, Icon = "file-text" }),
+    Settings = Window:AddTab({ Title = CurrentLang.SettingsTab, Icon = "settings" })
+}
+
+local Options = Fluent.Options
+
+-- ==========================================
+-- เลเยอร์พื้นหลังแอนิเมชันสั้น ๆ + ลายน้ำ + ปุ่ม 3 รูปแบบ + ขอบวงล้อมังกร
+-- ==========================================
+local OverlayGui = Instance.new("ScreenGui")
+OverlayGui.Name = "DSNPLO_VortexDelta_Overlay"
+OverlayGui.ResetOnSpawn = false
+OverlayGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+pcall(function()
+    if syn and syn.protect_gui then
+        syn.protect_gui(OverlayGui)
+        OverlayGui.Parent = CoreGui
+    elseif gethui then
+        OverlayGui.Parent = gethui()
+    else
+        OverlayGui.Parent = CoreGui
+    end
+end)
+
+local LogoImgAsset = ResolveLogoImage()
+
+-- พื้นหลังแอนิเมชันสั้น ๆ (Short Looping Gradient Sweep + โลโก้ค่ายจาง ๆ)
+local ShortAnimBg = Instance.new("Frame")
+ShortAnimBg.Name = "ShortLoopBackground"
+ShortAnimBg.Size = UDim2.new(0, 430, 0, 275)
+ShortAnimBg.Position = UDim2.new(0.5, -215, 0.5, -137)
+ShortAnimBg.BackgroundColor3 = ColorPresets[State.ColorPreset].Panel
+ShortAnimBg.BackgroundTransparency = 0.72
+ShortAnimBg.BorderSizePixel = 0
+ShortAnimBg.Active = false
+ShortAnimBg.ZIndex = 1
+ShortAnimBg.Visible = State.ShortBgAnim
+ShortAnimBg.Parent = OverlayGui
+
+Instance.new("UICorner", ShortAnimBg).CornerRadius = UDim.new(0, 10)
+
+local BgLogoWatermark = Instance.new("ImageLabel")
+BgLogoWatermark.Name = "VortexDeltaBgLogo"
+BgLogoWatermark.Size = UDim2.fromOffset(150, 85)
+BgLogoWatermark.Position = UDim2.new(0.5, -75, 0.5, -42)
+BgLogoWatermark.BackgroundTransparency = 1
+BgLogoWatermark.Image = LogoImgAsset
+BgLogoWatermark.ImageTransparency = 0.85
+BgLogoWatermark.ScaleType = Enum.ScaleType.Fit
+BgLogoWatermark.ZIndex = 1
+BgLogoWatermark.Parent = ShortAnimBg
+
+local BgScale = Instance.new("UIScale", ShortAnimBg)
+BgScale.Scale = State.UIScale
+
+local BgGradient = Instance.new("UIGradient", ShortAnimBg)
+BgGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, ColorPresets[State.ColorPreset].Panel),
+    ColorSequenceKeypoint.new(0.5, ColorPresets[State.ColorPreset].Accent),
+    ColorSequenceKeypoint.new(1, ColorPresets[State.ColorPreset].Panel)
+})
+BgGradient.Rotation = 35
+
+-- แอนิเมชันสั้น ๆ วนลูป 2.2 วินาที
+task.spawn(function()
+    while not Fluent.Unloaded do
+        if ShortAnimBg.Visible then
+            local tween1 = TweenService:Create(BgGradient, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Offset = Vector2.new(0.45, 0)})
+            tween1:Play()
+            tween1.Completed:Wait()
+            local tween2 = TweenService:Create(BgGradient, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Offset = Vector2.new(-0.45, 0)})
+            tween2:Play()
+            tween2.Completed:Wait()
+        else
+            task.wait(0.3)
+        end
+    end
+end)
+
+-- ลายน้ำข้อความมุมจอพร้อมโลโก้ค่าย
+local WatermarkLabel = Instance.new("TextLabel")
+WatermarkLabel.Name = "BrandWatermark"
+WatermarkLabel.Size = UDim2.fromOffset(270, 24)
+WatermarkLabel.Position = UDim2.new(0.5, -135, 0.02, 0)
+WatermarkLabel.BackgroundColor3 = Color3.fromRGB(15, 18, 28)
+WatermarkLabel.BackgroundTransparency = 0.3
+WatermarkLabel.TextColor3 = ColorPresets[State.ColorPreset].Text
+WatermarkLabel.Font = Enum.Font.GothamBold
+WatermarkLabel.TextSize = 11
+WatermarkLabel.Text = "DSNPLO HUB | VORTEX DELTA • Yinyanghub_Olivia"
+WatermarkLabel.Visible = State.WatermarkVisible
+WatermarkLabel.Parent = OverlayGui
+
+Instance.new("UICorner", WatermarkLabel).CornerRadius = UDim.new(1, 0)
+local WatermarkStroke = Instance.new("UIStroke", WatermarkLabel)
+WatermarkStroke.Color = ColorPresets[State.ColorPreset].Accent
+WatermarkStroke.Thickness = 1.2
+
+-- ไอคอนโลโก้วงกลม/สี่เหลี่ยมลายน้ำลากย้ายตำแหน่งได้ + ขอบวงล้อลายมังกรรอบ ๆ
+local WatermarkCircleBtn = Instance.new("ImageButton")
+WatermarkCircleBtn.Name = "WatermarkLogoIcon"
+WatermarkCircleBtn.Size = UDim2.fromOffset(58, 58)
+WatermarkCircleBtn.Position = UDim2.new(0.86, 0, 0.14, 0)
+WatermarkCircleBtn.BackgroundColor3 = ColorPresets[State.ColorPreset].Panel
+WatermarkCircleBtn.Image = LogoImgAsset
+WatermarkCircleBtn.ScaleType = Enum.ScaleType.Crop
+WatermarkCircleBtn.BorderSizePixel = 0
+WatermarkCircleBtn.Active = true
+WatermarkCircleBtn.Draggable = true
+WatermarkCircleBtn.Visible = State.WatermarkIconVisible
+WatermarkCircleBtn.Parent = OverlayGui
+
+local WatermarkCorner = Instance.new("UICorner", WatermarkCircleBtn)
+WatermarkCorner.CornerRadius = UDim.new(1, 0)
+
+local WatermarkCircleStroke = Instance.new("UIStroke", WatermarkCircleBtn)
+WatermarkCircleStroke.Color = ColorPresets[State.ColorPreset].Glow
+WatermarkCircleStroke.Thickness = 2.5
+
+-- ขอบวงล้อลายมังกรหมุนรอบไอคอนโลโก้ (Dragon Wheel Ring)
+local DragonRingHolder = Instance.new("Frame")
+DragonRingHolder.Name = "DragonWheelRing"
+DragonRingHolder.Size = UDim2.new(1, 16, 1, 16)
+DragonRingHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+DragonRingHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+DragonRingHolder.BackgroundTransparency = 1
+DragonRingHolder.Active = false
+DragonRingHolder.ZIndex = 0
+DragonRingHolder.Visible = State.DragonRingEnabled
+DragonRingHolder.Parent = WatermarkCircleBtn
+
+local DragonRingCorner = Instance.new("UICorner", DragonRingHolder)
+DragonRingCorner.CornerRadius = UDim.new(1, 0)
+
+local DragonRingStroke = Instance.new("UIStroke", DragonRingHolder)
+DragonRingStroke.Color = Color3.fromRGB(255, 255, 255)
+DragonRingStroke.Thickness = 3
+
+local DragonRingGradient = Instance.new("UIGradient", DragonRingStroke)
+DragonRingGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 220, 255)),
+    ColorSequenceKeypoint.new(0.35, Color3.fromRGB(175, 80, 255)),
+    ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 175, 40)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 220, 255))
+})
+
+-- ป้ายสัญลักษณ์มังกร 4 ทิศรอบวงล้อ (Dragon Sigil Nodes)
+local DragonSigils = {}
+local sigilOffsets = {
+    UDim2.new(0.5, 0, 0, -4),
+    UDim2.new(1, 4, 0.5, 0),
+    UDim2.new(0.5, 0, 1, 4),
+    UDim2.new(0, -4, 0.5, 0)
+}
+for i = 1, 4 do
+    local sigil = Instance.new("TextLabel")
+    sigil.Name = "DragonNode_" .. i
+    sigil.Size = UDim2.fromOffset(14, 14)
+    sigil.Position = sigilOffsets[i]
+    sigil.AnchorPoint = Vector2.new(0.5, 0.5)
+    sigil.BackgroundColor3 = Color3.fromRGB(18, 12, 28)
+    sigil.TextColor3 = Color3.fromRGB(255, 200, 75)
+    sigil.Font = Enum.Font.GothamBold
+    sigil.TextSize = 9
+    sigil.Text = "🐉"
+    sigil.Active = false
+    sigil.Parent = DragonRingHolder
+    Instance.new("UICorner", sigil).CornerRadius = UDim.new(1, 0)
+    table.insert(DragonSigils, sigil)
+end
+
+-- ==========================================
+-- ปุ่มลอยตัวแสดง FPS / Ping (รองรับ 3 รูปแบบ)
+-- ==========================================
+local CircleFrame = Instance.new("TextButton")
+CircleFrame.Name = "WidgetCircle"
+CircleFrame.Size = UDim2.fromOffset(74, 74)
+CircleFrame.Position = UDim2.new(0.05, 0, 0.2, 0)
+CircleFrame.BackgroundColor3 = Color3.fromRGB(20, 22, 34)
+CircleFrame.BorderSizePixel = 0
+CircleFrame.Text = ""
+CircleFrame.Visible = false
+CircleFrame.Active = true
+CircleFrame.Draggable = true
+CircleFrame.Parent = OverlayGui
+
+local WidgetCorner = Instance.new("UICorner", CircleFrame)
+WidgetCorner.CornerRadius = UDim.new(1, 0)
+
+local CircleStroke = Instance.new("UIStroke", CircleFrame)
+CircleStroke.Color = ColorPresets[State.ColorPreset].Accent
+CircleStroke.Thickness = 2.2
+
+local FpsText = Instance.new("TextLabel", CircleFrame)
+FpsText.Size = UDim2.new(1, -6, 0.45, 0)
+FpsText.Position = UDim2.new(0, 3, 0.12, 0)
+FpsText.BackgroundTransparency = 1
+FpsText.TextColor3 = Color3.fromRGB(0, 255, 140)
+FpsText.TextScaled = true
+FpsText.Font = Enum.Font.GothamBold
+FpsText.Text = "60 FPS"
+
+local PingText = Instance.new("TextLabel", CircleFrame)
+PingText.Size = UDim2.new(1, -6, 0.35, 0)
+PingText.Position = UDim2.new(0, 3, 0.55, 0)
+PingText.BackgroundTransparency = 1
+PingText.TextColor3 = Color3.fromRGB(255, 200, 0)
+PingText.TextScaled = true
+PingText.Font = Enum.Font.GothamBold
+PingText.Text = "50ms"
+
+-- ฟังก์ชันปรับ 3 รูปแบบ: วงกลม / สี่เหลี่ยมมุมฉาก (ไม่มีขอบโค้ง) / สี่เหลี่ยมขอบโค้ง
+local function ApplyWidgetShapeMode(modeName)
+    State.WidgetShapeMode = modeName
+    if modeName == "สี่เหลี่ยมมุมฉาก (ไม่มีขอบโค้ง)" then
+        WidgetCorner.CornerRadius = UDim.new(0, 0)
+        WatermarkCorner.CornerRadius = UDim.new(0, 0)
+        DragonRingCorner.CornerRadius = UDim.new(0, 0)
+    elseif modeName == "สี่เหลี่ยมขอบโค้ง" then
+        WidgetCorner.CornerRadius = UDim.new(0, 12)
+        WatermarkCorner.CornerRadius = UDim.new(0, 12)
+        DragonRingCorner.CornerRadius = UDim.new(0, 12)
+    else
+        State.WidgetShapeMode = "วงกลม (Circle)"
+        WidgetCorner.CornerRadius = UDim.new(1, 0)
+        WatermarkCorner.CornerRadius = UDim.new(1, 0)
+        DragonRingCorner.CornerRadius = UDim.new(1, 0)
+    end
+    PushLog("เปลี่ยนรูปแบบปุ่มเป็น: " .. State.WidgetShapeMode)
+end
+
+-- หมุนขอบวงล้อลายมังกรรอบ ๆ อย่างต่อเนื่อง
+RunService.RenderStepped:Connect(function(dt)
+    if State.DragonRingEnabled and WatermarkCircleBtn.Visible then
+        DragonRingGradient.Rotation = (DragonRingGradient.Rotation + (dt * 140)) % 360
+        for _, sigil in ipairs(DragonSigils) do
+            sigil.Rotation = (sigil.Rotation + (dt * 120)) % 360
+        end
+    end
+end)
+
+CircleFrame.MouseButton1Click:Connect(function()
+    Window:Minimize()
+    PushLog("สลับหน้าต่างผ่านปุ่มลอยตัว")
+end)
+
+WatermarkCircleBtn.MouseButton1Click:Connect(function()
+    Window:Minimize()
+    PushLog("กดโลโก้วงล้อมังกร VORTEX DELTA")
+end)
+
+local function ApplyColorPreset(presetName)
+    local palette = ColorPresets[presetName]
+    if not palette then return end
+    State.ColorPreset = presetName
+    ShortAnimBg.BackgroundColor3 = palette.Panel
+    BgGradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, palette.Panel),
+        ColorSequenceKeypoint.new(0.5, palette.Accent),
+        ColorSequenceKeypoint.new(1, palette.Panel)
+    })
+    WatermarkLabel.TextColor3 = palette.Text
+    WatermarkStroke.Color = palette.Accent
+    WatermarkCircleBtn.BackgroundColor3 = palette.Panel
+    WatermarkCircleStroke.Color = palette.Glow
+    CircleStroke.Color = palette.Accent
+    PushLog("เปลี่ยนชุดสี UI เป็น: " .. presetName)
+end
+
+local function ApplyUIScale(scaleVal)
+    State.UIScale = scaleVal
+    BgScale.Scale = scaleVal
+    pcall(function()
+        for _, g in ipairs(CoreGui:GetChildren()) do
+            if g:IsA("ScreenGui") and g.Name ~= "DSNPLO_VortexDelta_Overlay" then
+                for _, child in ipairs(g:GetChildren()) do
+                    if child:IsA("Frame") or child:IsA("CanvasGroup") then
+                        local s = child:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", child)
+                        s.Scale = scaleVal
+                    end
+                end
+            end
+        end
+    end)
+    PushLog("ปรับขนาด UI Scale เป็น: " .. tostring(scaleVal))
+end
+
+-- ==========================================
+-- ระบบเสียงเพลง (Music System - 42 เพลง)
+-- ==========================================
+local MusicSound = Instance.new("Sound")
+MusicSound.Name = "DSNPLO_BackgroundMusic"
+MusicSound.Looped = true
+MusicSound.Volume = State.MusicVolume
+MusicSound.PlaybackSpeed = State.MusicPlaybackSpeed
+MusicSound.SoundId = State.CurrentSoundId
+MusicSound.Parent = SoundService
+
+local function ApplyMusic()
+    MusicSound.SoundId = State.CurrentSoundId
+    MusicSound.Volume = State.MusicVolume
+    MusicSound.PlaybackSpeed = State.MusicPlaybackSpeed
+    if State.MusicEnabled then
+        pcall(function()
+            if not MusicSound.IsPlaying then
+                MusicSound:Play()
+            end
+        end)
+    else
+        pcall(function()
+            MusicSound:Stop()
+        end)
+    end
+end
+
+-- ==========================================
+-- ตัวช่วยคำนวณ Aimbot / ESP / Fullbright / Crosshair
+-- ==========================================
+local FovCircle = Drawing and Drawing.new("Circle") or nil
+if FovCircle then
+    FovCircle.Thickness = 1.5
+    FovCircle.NumSides = 60
+    FovCircle.Filled = false
+    FovCircle.Color = Color3.fromRGB(0, 210, 255)
+    FovCircle.Visible = false
+end
+
+local CrosshairGui = Instance.new("ScreenGui")
+CrosshairGui.Name = "UniversalCrosshairGui"
+CrosshairGui.ResetOnSpawn = false
+CrosshairGui.Enabled = false
+pcall(function() CrosshairGui.Parent = CoreGui end)
+
+local CrosshairDot = Instance.new("Frame", CrosshairGui)
+CrosshairDot.Size = UDim2.fromOffset(6, 6)
+CrosshairDot.Position = UDim2.new(0.5, -3, 0.5, -3)
+CrosshairDot.BackgroundColor3 = Color3.fromRGB(0, 255, 140)
+CrosshairDot.BorderSizePixel = 0
+Instance.new("UICorner", CrosshairDot).CornerRadius = UDim.new(1, 0)
+
+local OriginalLighting = {
+    Brightness = Lighting.Brightness,
+    ClockTime = Lighting.ClockTime,
+    FogEnd = Lighting.FogEnd,
+    GlobalShadows = Lighting.GlobalShadows
+}
+
+local function SetFullbright(enabled)
+    if enabled then
+        Lighting.Brightness = 2
+        Lighting.ClockTime = 14
+        Lighting.FogEnd = 100000
+        Lighting.GlobalShadows = false
+    else
+        Lighting.Brightness = OriginalLighting.Brightness
+        Lighting.ClockTime = OriginalLighting.ClockTime
+        Lighting.FogEnd = OriginalLighting.FogEnd
+        Lighting.GlobalShadows = OriginalLighting.GlobalShadows
+    end
+end
+
+local function UpdateHighlightForPlayer(plr)
+    if plr == LocalPlayer then return end
+    local char = plr.Character
+    if not char then return end
+
+    local highlight = char:FindFirstChild("HubHighlightESP")
+    if State.EspHighlight then
+        if not highlight then
+            highlight = Instance.new("Highlight")
+            highlight.Name = "HubHighlightESP"
+            highlight.Parent = char
+        end
+        highlight.FillColor = State.EspColor
+        highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+        highlight.FillTransparency = 0.5
+        highlight.OutlineTransparency = 0
+        highlight.Enabled = true
+    elseif highlight then
+        highlight.Enabled = false
+    end
+end
+
+local function IsVisible(targetPart)
+    if not State.WallCheck then return true end
+    local origin = Camera.CFrame.Position
+    local direction = targetPart.Position - origin
+    local rayParams = RaycastParams.new()
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+    rayParams.FilterDescendantsInstances = {LocalPlayer.Character, targetPart.Parent}
+    local result = Workspace:Raycast(origin, direction, rayParams)
+    return result == nil
+end
+
+local function GetClosestTarget()
+    local closestPart = nil
+    local shortestDistance = State.FovSize
+    local screenCenter = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            if State.TeamCheck and plr.Team and LocalPlayer.Team and plr.Team == LocalPlayer.Team then
+                continue
+            end
+
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local part = plr.Character:FindFirstChild(State.AimPart) or plr.Character:FindFirstChild("HumanoidRootPart")
+
+            if hum and hum.Health > 0 and part then
+                local screenPos, onScreen = Camera:WorldToViewportPoint(part.Position)
+                if onScreen then
+                    local dist = (Vector2.new(screenPos.X, screenPos.Y) - screenCenter).Magnitude
+                    if dist <= shortestDistance and IsVisible(part) then
+                        shortestDistance = dist
+                        closestPart = part
+                    end
+                end
+            end
+        end
+    end
+
+    return closestPart
+end
+
+-- ==========================================
+-- 1. TAB: หน้าหลัก (Main)
+-- ==========================================
+do
+    Fluent:Notify({
+        Title = BrandInfo.BrandName .. " • " .. BrandInfo.StudioName,
+        Content = CurrentLang.LoadedMsg,
+        Duration = 5
+    })
+    PushLog("โหลดสคริปต์ " .. BrandInfo.BrandName .. " (" .. BrandInfo.StudioName .. ") สำเร็จ")
+
+    Tabs.Main:AddParagraph({
+        Title = "DSNPLO HUB | ค่าย VORTEX DELTA",
+        Content = "ผู้จัดทำ: Yinyanghub_Olivia | ผู้ร่วมจัดทำ: GEMINI AI\nรองรับหลายแมพ เครื่องเล่นเพลง 42 เพลง ปุ่ม 3 รูปแบบ และขอบวงล้อลายมังกร"
+    })
+
+    Tabs.Main:AddToggle("CircleWidgetToggle", {
+        Title = CurrentLang.CircleModeTitle,
+        Description = CurrentLang.CircleModeDesc,
+        Default = false,
+        Callback = function(v)
+            CircleFrame.Visible = v
+            if v then Window:Minimize() else Window:Maximize() end
+            PushLog("Floating Widget: " .. tostring(v))
+        end
+    })
+
+    Tabs.Main:AddButton({
+        Title = "รีเซ็ตตัวละครทันที (Instant Respawn)",
+        Callback = function()
+            pcall(function() LocalPlayer.Character:BreakJoints() end)
+            PushLog("รีเซ็ตตัวละครทันที")
+        end
+    })
+
+    Tabs.Main:AddButton({
+        Title = "บูสต์ FPS (FPS Booster)",
+        Callback = function()
+            pcall(function()
+                settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+                for _, v in ipairs(Workspace:GetDescendants()) do
+                    if v:IsA("BasePart") then
+                        v.Material = Enum.Material.SmoothPlastic
+                    elseif v:IsA("Decal") or v:IsA("Texture") then
+                        v.Transparency = 1
+                    elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
+                        v.Enabled = false
+                    end
+                end
+            end)
+            PushLog("เปิดใช้งานโหมด FPS Booster")
+            Fluent:Notify({ Title = "FPS Booster", Content = "ลดรายละเอียดเพื่อเพิ่มความลื่นไหลแล้ว", Duration = 3 })
+        end
+    })
+end
+
+-- ==========================================
+-- 2. TAB: ล็อกเป้า (Aimbot)
+-- ==========================================
+do
+    Tabs.Aimbot:AddToggle("AimbotToggle", {
+        Title = "เปิดระบบล็อกเป้า (Aimbot)",
+        Default = false,
+        Callback = function(v) State.Aimbot = v; PushLog("Aimbot: " .. tostring(v)) end
+    })
+
+    Tabs.Aimbot:AddToggle("TriggerBotToggle", {
+        Title = "ลั่นไกอัตโนมัติ (TriggerBot)",
+        Default = false,
+        Callback = function(v) State.TriggerBot = v; PushLog("TriggerBot: " .. tostring(v)) end
+    })
+
+    Tabs.Aimbot:AddToggle("TeamCheckToggle", {
+        Title = "ไม่ล็อกทีมเดียวกัน (Team Check)",
+        Default = true,
+        Callback = function(v) State.TeamCheck = v end
+    })
+
+    Tabs.Aimbot:AddToggle("WallCheckToggle", {
+        Title = "เช็กกำแพงบัง (Wall Check)",
+        Default = true,
+        Callback = function(v) State.WallCheck = v end
+    })
+
+    Tabs.Aimbot:AddDropdown("AimPartDropdown", {
+        Title = "จุดล็อกเป้า",
+        Values = {"Head", "HumanoidRootPart", "UpperTorso"},
+        Multi = false,
+        Default = 1,
+        Callback = function(v) State.AimPart = v; PushLog("เปลี่ยนจุดล็อกเป้าเป็น: " .. v) end
+    })
+
+    Tabs.Aimbot:AddSlider("AimSmoothSlider", {
+        Title = "ความเนียนในการล็อก (Smoothness)",
+        Default = 5, Min = 1, Max = 20, Rounding = 1,
+        Callback = function(v) State.Smoothness = v end
+    })
+
+    Tabs.Aimbot:AddToggle("ShowFovToggle", {
+        Title = "แสดงวงกลม FOV",
+        Default = true,
+        Callback = function(v) State.ShowFov = v end
+    })
+
+    Tabs.Aimbot:AddSlider("FovSizeSlider", {
+        Title = "ขนาดวงกลม FOV",
+        Default = 100, Min = 20, Max = 500, Rounding = 0,
+        Callback = function(v) State.FovSize = v end
+    })
+end
+
+-- ==========================================
+-- 3. TAB: การมองเห็น (Visuals)
+-- ==========================================
+do
+    Tabs.Visuals:AddToggle("EspHighlightToggle", {
+        Title = "มองทะลุผู้เล่นเรืองแสง (Highlight ESP)",
+        Default = false,
+        Callback = function(v)
+            State.EspHighlight = v
+            for _, plr in ipairs(Players:GetPlayers()) do UpdateHighlightForPlayer(plr) end
+            PushLog("Highlight ESP: " .. tostring(v))
+        end
+    })
+
+    Tabs.Visuals:AddColorpicker("EspColorPicker", {
+        Title = "สีเรืองแสง ESP",
+        Default = Color3.fromRGB(255, 50, 50),
+        Callback = function(v)
+            State.EspColor = v
+            for _, plr in ipairs(Players:GetPlayers()) do UpdateHighlightForPlayer(plr) end
+        end
+    })
+
+    Tabs.Visuals:AddToggle("FullbrightToggle", {
+        Title = "สว่างทั้งแมพ (Fullbright)",
+        Default = false,
+        Callback = function(v) State.Fullbright = v; SetFullbright(v); PushLog("Fullbright: " .. tostring(v)) end
+    })
+
+    Tabs.Visuals:AddToggle("CrosshairToggle", {
+        Title = "เป้าเล็งกลางจอ (Crosshair)",
+        Default = false,
+        Callback = function(v) State.Crosshair = v; CrosshairGui.Enabled = v; PushLog("Crosshair: " .. tostring(v)) end
+    })
+end
+
+-- ==========================================
+-- 4. TAB: ปรับปืน (Weapon Mods)
+-- ==========================================
+do
+    Tabs.Weapon:AddParagraph({
+        Title = "ตัวช่วยสแกนปรับค่าปืน (Multi-Map Helper)",
+        Content = "สแกนหาตัวแปรพื้นฐานของปืนในกระเป๋าและในมือ (Recoil, Spread, Ammo, Reload)"
+    })
+
+    Tabs.Weapon:AddButton({
+        Title = "ปิดแรงดีดและกระจาย (No Recoil & Spread)",
+        Callback = function()
+            local count = 0
+            for _, container in ipairs({LocalPlayer.Backpack, LocalPlayer.Character}) do
+                if container then
+                    for _, tool in ipairs(container:GetChildren()) do
+                        if tool:IsA("Tool") then
+                            for _, val in ipairs(tool:GetDescendants()) do
+                                if val:IsA("NumberValue") or val:IsA("IntValue") then
+                                    local n = string.lower(val.Name)
+                                    if string.find(n, "recoil") or string.find(n, "spread") or string.find(n, "kick") then
+                                        val.Value = 0
+                                        count += 1
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            PushLog("ปรับลดแรงดีด/กระจายแล้ว " .. count .. " ค่า")
+            Fluent:Notify({ Title = "Weapon Mods", Content = "ปรับแล้ว " .. count .. " ค่า", Duration = 3 })
+        end
+    })
+
+    Tabs.Weapon:AddButton({
+        Title = "เพิ่มกระสุนและลดเวลารีโหลด",
+        Callback = function()
+            local count = 0
+            for _, container in ipairs({LocalPlayer.Backpack, LocalPlayer.Character}) do
+                if container then
+                    for _, tool in ipairs(container:GetChildren()) do
+                        if tool:IsA("Tool") then
+                            for _, val in ipairs(tool:GetDescendants()) do
+                                if val:IsA("NumberValue") or val:IsA("IntValue") then
+                                    local n = string.lower(val.Name)
+                                    if string.find(n, "ammo") or string.find(n, "clip") or string.find(n, "mag") then
+                                        val.Value = 999
+                                        count += 1
+                                    elseif string.find(n, "reload") then
+                                        val.Value = 0.05
+                                        count += 1
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+            PushLog("อัปเดตค่ากระสุน/รีโหลดแล้ว " .. count .. " ค่า")
+            Fluent:Notify({ Title = "Weapon Mods", Content = "อัปเดตแล้ว " .. count .. " ค่า", Duration = 3 })
+        end
+    })
+end
+
+-- ==========================================
+-- 5. TAB: ผู้เล่น (Player Movement)
+-- ==========================================
+do
+    Tabs.Player:AddSlider("WalkSpeedSlider", {
+        Title = "ความเร็วเดิน (WalkSpeed)",
+        Default = 16, Min = 16, Max = 350, Rounding = 0,
+        Callback = function(v) State.WalkSpeed = v end
+    })
+
+    Tabs.Player:AddSlider("JumpPowerSlider", {
+        Title = "แรงกระโดด (JumpPower)",
+        Default = 50, Min = 50, Max = 400, Rounding = 0,
+        Callback = function(v) State.JumpPower = v end
+    })
+
+    Tabs.Player:AddToggle("FlyToggle", {
+        Title = "โหมดบิน (Fly)",
+        Default = false,
+        Callback = function(v) State.Fly = v; PushLog("Fly: " .. tostring(v)) end
+    })
+
+    Tabs.Player:AddSlider("FlySpeedSlider", {
+        Title = "ความเร็วบิน (Fly Speed)",
+        Default = 50, Min = 10, Max = 250, Rounding = 0,
+        Callback = function(v) State.FlySpeed = v end
+    })
+
+    Tabs.Player:AddToggle("NoclipToggle", {
+        Title = "เดินทะลุกำแพง (Noclip)",
+        Default = false,
+        Callback = function(v) State.Noclip = v; PushLog("Noclip: " .. tostring(v)) end
+    })
+
+    Tabs.Player:AddToggle("BhopToggle", {
+        Title = "กระโดดต่อเนื่อง (Bunny Hop)",
+        Default = false,
+        Callback = function(v) State.Bhop = v; PushLog("Bhop: " .. tostring(v)) end
+    })
+
+    Tabs.Player:AddToggle("InfiniteJumpToggle", {
+        Title = "กระโดดกลางอากาศไม่จำกัด (Infinite Jump)",
+        Default = false,
+        Callback = function(v) State.InfiniteJump = v; PushLog("InfiniteJump: " .. tostring(v)) end
+    })
+end
+
+-- ==========================================
+-- 6. TAB: เพลง (Music Player - 42 เพลง)
+-- ==========================================
+do
+    Tabs.Music:AddToggle("MusicToggle", {
+        Title = "เปิด/ปิด เพลงประกอบ",
+        Default = false,
+        Callback = function(v)
+            State.MusicEnabled = v
+            ApplyMusic()
+            PushLog("Music Enabled: " .. tostring(v))
+        end
+    })
+
+    Tabs.Music:AddDropdown("PresetSongDropdown", {
+        Title = "เลือกรายการเพลง (42 เพลง)",
+        Values = PlaylistOrder,
+        Multi = false,
+        Default = 1,
+        Callback = function(v)
+            if Playlist[v] then
+                State.CurrentSoundId = Playlist[v]
+                if State.MusicEnabled then
+                    MusicSound:Stop()
+                    MusicSound.SoundId = State.CurrentSoundId
+                    MusicSound:Play()
+                else
+                    MusicSound.SoundId = State.CurrentSoundId
+                end
+                PushLog("เลือกเพลง: " .. v)
+                Fluent:Notify({ Title = "Music Player", Content = "กำลังเล่น: " .. v, Duration = 3 })
+            end
+        end
+    })
+
+    Tabs.Music:AddInput("CustomSoundIdInput", {
+        Title = "ใส่ Sound ID หรือลิงก์ Roblox เอง",
+        Default = "",
+        Placeholder = "วางเลข ID หรือลิงก์ Roblox...",
+        Numeric = false,
+        Finished = true,
+        Callback = function(text)
+            local raw = tostring(text):gsub("%s+", "")
+            if raw == "" then return end
+            local extractedId = string.match(raw, "%d+")
+            if extractedId then
+                local formatted = "rbxassetid://" .. extractedId
+                State.CurrentSoundId = formatted
+                if State.MusicEnabled then
+                    MusicSound:Stop()
+                    MusicSound.SoundId = formatted
+                    MusicSound:Play()
+                else
+                    MusicSound.SoundId = formatted
+                end
+                PushLog("ใส่ Sound ID เอง: " .. extractedId)
+                Fluent:Notify({ Title = "Music Player", Content = "เปลี่ยนเป็น ID: " .. extractedId, Duration = 3 })
+            end
+        end
+    })
+
+    Tabs.Music:AddSlider("MusicVolumeSlider", {
+        Title = "ระดับความดังของเพลง",
+        Default = 0.5, Min = 0, Max = 3, Rounding = 2,
+        Callback = function(v) State.MusicVolume = v; ApplyMusic() end
+    })
+
+    Tabs.Music:AddSlider("MusicSpeedSlider", {
+        Title = "ความเร็วเพลง (Pitch / Speed)",
+        Default = 1, Min = 0.5, Max = 2, Rounding = 2,
+        Callback = function(v) State.MusicPlaybackSpeed = v; ApplyMusic() end
+    })
+end
+
+-- ==========================================
+-- 7. TAB: สถานะระบบ (Performance)
+-- ==========================================
+do
+    local FpsParagraph = Tabs.Stats:AddParagraph({ Title = "อัตราเฟรมเรต (FPS)", Content = "กำลังคำนวณ..." })
+    local PingParagraph = Tabs.Stats:AddParagraph({ Title = "ความหน่วงเครือข่าย (Ping / MS)", Content = "กำลังเชื่อมต่อ..." })
+    local NetParagraph = Tabs.Stats:AddParagraph({ Title = "สถานะเครือข่าย (Network Stats)", Content = "กำลังดึงข้อมูล..." })
+
+    local LastUpdate = 0
+    local CurrentFPS = 60
+
+    RunService.RenderStepped:Connect(function(dt)
+        if tick() - LastUpdate >= 0.5 then
+            CurrentFPS = math.floor(1 / math.max(dt, 0.001) + 0.5)
+            LastUpdate = tick()
+        end
+
+        local rawPing = 0
+        pcall(function()
+            rawPing = math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
+        end)
+
+        if CircleFrame.Visible then
+            FpsText.Text = CurrentFPS .. " FPS"
+            PingText.Text = rawPing .. " ms"
+        end
+
+        if FovCircle then
+            FovCircle.Visible = State.Aimbot and State.ShowFov
+            FovCircle.Radius = State.FovSize
+            FovCircle.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+        end
+
+        if State.Aimbot then
+            local targetPart = GetClosestTarget()
+            if targetPart then
+                local currentCF = Camera.CFrame
+                local targetCF = CFrame.new(currentCF.Position, targetPart.Position)
+                local alpha = math.clamp(1 / math.max(State.Smoothness, 1), 0.05, 1)
+                Camera.CFrame = currentCF:Lerp(targetCF, alpha)
+            end
+        end
+
+        if State.TriggerBot then
+            pcall(function()
+                local mouse = LocalPlayer:GetMouse()
+                local target = mouse.Target
+                if target and target.Parent then
+                    local targetPlr = Players:GetPlayerFromCharacter(target.Parent) or Players:GetPlayerFromCharacter(target.Parent.Parent)
+                    if targetPlr and targetPlr ~= LocalPlayer then
+                        if not (State.TeamCheck and targetPlr.Team and LocalPlayer.Team and targetPlr.Team == LocalPlayer.Team) then
+                            if mouse1click then mouse1click() end
+                        end
+                    end
+                end
+            end)
+        end
+
+        pcall(function()
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if hum and hrp then
+                hum.WalkSpeed = State.WalkSpeed
+                hum.UseJumpPower = true
+                hum.JumpPower = State.JumpPower
+
+                if State.Bhop and UserInputService:IsKeyDown(Enum.KeyCode.Space) and hum.FloorMaterial ~= Enum.Material.Air then
+                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+
+                if State.Fly then
+                    local moveDir = Vector3.zero
+                    if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir += Camera.CFrame.LookVector end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir -= Camera.CFrame.LookVector end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir -= Camera.CFrame.RightVector end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += Camera.CFrame.RightVector end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
+                    if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then moveDir -= Vector3.new(0, 1, 0) end
+                    hrp.AssemblyLinearVelocity = moveDir.Magnitude > 0 and (moveDir.Unit * State.FlySpeed) or Vector3.zero
+                end
+            end
+        end)
+    end)
+
+    RunService.Stepped:Connect(function()
+        if State.Noclip and LocalPlayer.Character then
+            for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = false end
+            end
+        end
+    end)
+
+    UserInputService.JumpRequest:Connect(function()
+        if State.InfiniteJump and LocalPlayer.Character then
+            local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+        end
+    end)
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        plr.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            UpdateHighlightForPlayer(plr)
+        end)
+    end
+
+    Players.PlayerAdded:Connect(function(plr)
+        plr.CharacterAdded:Connect(function()
+            task.wait(0.5)
+            UpdateHighlightForPlayer(plr)
+        end)
+    end)
+
+    task.spawn(function()
+        while not Fluent.Unloaded do
+            task.wait(0.5)
+            pcall(function()
+                local livePing = math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
+                local recv = math.floor(StatsService.DataReceiveKbps + 0.5)
+                local send = math.floor(StatsService.DataSendKbps + 0.5)
+                FpsParagraph.Content = "FPS ปัจจุบัน: " .. CurrentFPS .. " เฟรมต่อวินาที"
+                PingParagraph.Content = "Ping ปัจจุบัน: " .. livePing .. " ms"
+                NetParagraph.Content = "Receive: " .. recv .. " KB/s | Send: " .. send .. " KB/s"
+            end)
+        end
+    end)
+end
+
+-- ==========================================
+-- 8. TAB: Logs & ปรับ UI (3 รูปแบบ + ขอบวงล้อมังกร + ชุดสี UI + Logs)
+-- ==========================================
+do
+    Tabs.Logs:AddDropdown("WidgetShapeDropdown", {
+        Title = "เลือกรูปแบบปุ่มและกรอบ (3 รูปแบบ)",
+        Values = {
+            "วงกลม (Circle)",
+            "สี่เหลี่ยมมุมฉาก (ไม่มีขอบโค้ง)",
+            "สี่เหลี่ยมขอบโค้ง"
+        },
+        Multi = false,
+        Default = 1,
+        Callback = function(v)
+            ApplyWidgetShapeMode(v)
+        end
+    })
+
+    Tabs.Logs:AddToggle("DragonRingToggle", {
+        Title = "ขอบวงล้อลายมังกรหมุนรอบ ๆ (Dragon Ring)",
+        Default = true,
+        Callback = function(v)
+            State.DragonRingEnabled = v
+            DragonRingHolder.Visible = v
+            PushLog("Dragon Ring Border: " .. tostring(v))
+        end
+    })
+
+    Tabs.Logs:AddDropdown("UIColorPresetDropdown", {
+        Title = "ชุดสี UI สำเร็จรูป (Color Presets)",
+        Values = {"Vortex Neon", "Dragon Crimson", "Emerald Vortex", "Violet Delta"},
+        Multi = false,
+        Default = 1,
+        Callback = function(v)
+            ApplyColorPreset(v)
+            Fluent:Notify({ Title = "UI Theme", Content = "เปลี่ยนชุดสีเป็น: " .. v, Duration = 3 })
+        end
+    })
+
+    Tabs.Logs:AddSlider("UIScaleSlider", {
+        Title = "ย่อ/ขยาย ขนาด UI (Scale)",
+        Default = 0.85, Min = 0.5, Max = 1.2, Rounding = 2,
+        Callback = function(v)
+            ApplyUIScale(v)
+        end
+    })
+
+    Tabs.Logs:AddToggle("ShortBgAnimToggle", {
+        Title = "พื้นหลังแอนิเมชันสั้น ๆ (Short Loop BG)",
+        Default = true,
+        Callback = function(v)
+            State.ShortBgAnim = v
+            ShortAnimBg.Visible = v
+            PushLog("Short Loop BG: " .. tostring(v))
+        end
+    })
+
+    Tabs.Logs:AddToggle("WatermarkTextToggle", {
+        Title = "แสดงลายน้ำข้อความ (Watermark)",
+        Default = true,
+        Callback = function(v)
+            State.WatermarkVisible = v
+            WatermarkLabel.Visible = v
+            PushLog("Watermark Text: " .. tostring(v))
+        end
+    })
+
+    Tabs.Logs:AddToggle("WatermarkIconToggle", {
+        Title = "แสดงโลโก้วงล้อมังกรบนจอ (Logo Icon)",
+        Default = true,
+        Callback = function(v)
+            State.WatermarkIconVisible = v
+            WatermarkCircleBtn.Visible = v
+            PushLog("Logo Icon: " .. tostring(v))
+        end
+    })
+
+    Tabs.Logs:AddButton({
+        Title = "ล้างบันทึก Logs ทั้งหมด (Clear Logs)",
+        Callback = function()
+            LogEntries = {}
+            RefreshLogsText()
+            Fluent:Notify({ Title = "Logs", Content = "ล้างประวัติ Logs เรียบร้อยแล้ว", Duration = 2 })
+        end
+    })
+
+    LogsParagraph = Tabs.Logs:AddParagraph({
+        Title = "บันทึกการทำงานของ UI (Live Logs)",
+        Content = "กำลังเริ่มต้นบันทึก..."
+    })
+    RefreshLogsText()
+end
+
+-- ==========================================
+-- 9. TAB: การตั้งค่า (Settings & Credits)
+-- ==========================================
+do
+    Tabs.Settings:AddParagraph({
+        Title = "เครดิตผู้จัดทำ (Credits)",
+        Content = "แบรนด์ / โปรเจกต์: DSNPLO HUB\nค่ายสคริปต์: VORTEX DELTA\nผู้จัดทำ: Yinyanghub_Olivia\nผู้ร่วมจัดทำ: GEMINI AI"
+    })
+
+    local LangDropdown = Tabs.Settings:AddDropdown("LanguageSelector", {
+        Title = "ภาษา / Language",
+        Values = {"ไทย (Thai)", "English"},
+        Multi = false,
+        Default = 1
+    })
+
+    LangDropdown:OnChanged(function(Value)
+        if Value == "ไทย (Thai)" then
+            CurrentLang = Languages.Thai
+            PushLog("เปลี่ยนภาษาเป็น: ไทย")
+        elseif Value == "English" then
+            CurrentLang = Languages.English
+            PushLog("Changed language to: English")
+        end
+    end)
+
+    SaveManager:SetLibrary(Fluent)
+    InterfaceManager:SetLibrary(Fluent)
+    SaveManager:IgnoreThemeSettings()
+    SaveManager:SetIgnoreIndexes({"LanguageSelector", "CircleWidgetToggle"})
+    InterfaceManager:SetFolder("DSNPLO_VORTEX_DELTA")
+    SaveManager:SetFolder("DSNPLO_VORTEX_DELTA/config")
+    InterfaceManager:BuildInterfaceSection(Tabs.Settings)
+    SaveManager:BuildConfigSection(Tabs.Settings)
+end
+
+Window:SelectTab(1)
+SaveManager:LoadAutoloadConfig()
