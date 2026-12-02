@@ -1,0 +1,1379 @@
+--[[
+    ===========================================================================
+    DSNPLO HUB | VORTEX DELTA (Clean Reset & Strict Toggle Script)
+    ผู้จัดทำ: Yinyanghub_Olivia | ผู้ร่วมจัดทำ: GEMINI AI
+    เวอร์ชั่น: เวอร์ชั่นปัจจุบัน
+    Discord: https://discord.gg/XPQePu42kH
+    TikTok: @Yinyanghub_Olivia
+    ===========================================================================
+    เงื่อนไขหลัก:
+      1. รันใหม่ / เริ่มต้นใหม่: ล้างและรีเซ็ตค่า/การเชื่อมต่อ/UI เดิมทั้งหมดทันที
+         ไม่ซ้อนทับสคริปต์เก่า
+      2. ปุ่มเปิด-ปิด: เปิด (ON) = เปิดค่าและทำงานตามที่ตั้ง / ปิด (OFF) = ปิดค่าและคืนค่าทันที
+    ===========================================================================
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local StatsService = game:GetService("Stats")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+local VirtualUser = game:GetService("VirtualUser")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+
+-- ============================================================================
+-- 0. CLEAN RESET ON START / RE-RUN (ล้างของเก่าทั้งหมดก่อนเริ่มใหม่)
+-- ============================================================================
+if getgenv then
+	if type(getgenv().DSNPLO_HUB_CLEANUP) == "function" then
+		pcall(getgenv().DSNPLO_HUB_CLEANUP)
+	end
+end
+
+local Connections = {}
+local Instances = {}
+local IsRunning = true
+
+local function TrackConn(conn)
+	if conn then
+		table.insert(Connections, conn)
+	end
+	return conn
+end
+
+local function TrackInst(inst)
+	if inst then
+		table.insert(Instances, inst)
+	end
+	return inst
+end
+
+TrackConn(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	if Workspace.CurrentCamera then
+		Camera = Workspace.CurrentCamera
+	end
+end))
+
+-- ============================================================================
+-- 1. BRAND, PRESETS, LANGUAGES & 25-TRACK PLAYLIST
+-- ============================================================================
+local Brand = {
+	Name = "DSNPLO HUB",
+	Studio = "VORTEX DELTA",
+	Creator = "Yinyanghub_Olivia",
+	CoCreator = "GEMINI AI",
+	Version = "เวอร์ชั่นปัจจุบัน",
+	Discord = "https://discord.gg/XPQePu42kH",
+	TikTok = "@Yinyanghub_Olivia",
+	Logo = "rbxassetid://109313395011601",
+}
+
+local ColorPresets = {
+	["Vortex Neon"] = {
+		Accent = Color3.fromRGB(0, 210, 255),
+		Panel = Color3.fromRGB(16, 20, 34),
+		Glow = Color3.fromRGB(175, 95, 255),
+		Text = Color3.fromRGB(242, 248, 255),
+	},
+	["Dragon Crimson"] = {
+		Accent = Color3.fromRGB(255, 65, 95),
+		Panel = Color3.fromRGB(34, 16, 22),
+		Glow = Color3.fromRGB(255, 165, 55),
+		Text = Color3.fromRGB(255, 240, 244),
+	},
+	["Emerald Vortex"] = {
+		Accent = Color3.fromRGB(45, 225, 145),
+		Panel = Color3.fromRGB(16, 32, 27),
+		Glow = Color3.fromRGB(130, 255, 195),
+		Text = Color3.fromRGB(238, 255, 247),
+	},
+	["Violet Delta"] = {
+		Accent = Color3.fromRGB(175, 110, 255),
+		Panel = Color3.fromRGB(26, 18, 40),
+		Glow = Color3.fromRGB(90, 220, 255),
+		Text = Color3.fromRGB(248, 242, 255),
+	},
+}
+
+local PlaylistOrder = {
+	"01. MONTAGEM MYTHICAL",
+	"02. MONTAGEM (VALERIAN)",
+	"03. RAYA FUNK 15",
+	"04. SON6F0RMYD34TH",
+	"05. SEONES FUNK / ELECTROSOULS (Slowed)",
+	"06. Midnight Winter (Fall from the sky)",
+	"07. WYW MY SWEETIE",
+	"08. I LOVE YOU SO JUMPSTYLE",
+	"09. KLYN - Slowed",
+	"10. mthu - it's like i'm not even here",
+	"11. PT 24 (D冇)",
+	"12. fuera del planeta",
+	"13. Evade ID 1 (azu♩)",
+	"14. Evade ID 2 (azu♩)",
+	"15. RANSOM - Lil Tecca",
+	"16. Evade ID 3 (azu♩)",
+	"17. Zero in Bloo... (DMC)",
+	"18. PH68 (ARAKI)",
+	"19. EXE FUNK",
+	"20. nothing would go (Yoi Katel)",
+	"21. BAD HAPPENING FUNK",
+	"22. LOW CORTISOL",
+	"23. ANALOG HORRORR FUNK",
+	"24. MENTE MÁ",
+	"25. HEAVENLY JUMPSTYLE",
+}
+
+local Playlist = {
+	["01. MONTAGEM MYTHICAL"] = "rbxassetid://100445891492135",
+	["02. MONTAGEM (VALERIAN)"] = "rbxassetid://91292083732431",
+	["03. RAYA FUNK 15"] = "rbxassetid://113166505557456",
+	["04. SON6F0RMYD34TH"] = "rbxassetid://97830617915652",
+	["05. SEONES FUNK / ELECTROSOULS (Slowed)"] = "rbxassetid://84905694191715",
+	["06. Midnight Winter (Fall from the sky)"] = "rbxassetid://115590187881251",
+	["07. WYW MY SWEETIE"] = "rbxassetid://78628440737742",
+	["08. I LOVE YOU SO JUMPSTYLE"] = "rbxassetid://131483103484346",
+	["09. KLYN - Slowed"] = "rbxassetid://90521568613709",
+	["10. mthu - it's like i'm not even here"] = "rbxassetid://83707813531588",
+	["11. PT 24 (D冇)"] = "rbxassetid://139945126932727",
+	["12. fuera del planeta"] = "rbxassetid://121242462527636",
+	["13. Evade ID 1 (azu♩)"] = "rbxassetid://86317637164248",
+	["14. Evade ID 2 (azu♩)"] = "rbxassetid://105828916140935",
+	["15. RANSOM - Lil Tecca"] = "rbxassetid://111098375937975",
+	["16. Evade ID 3 (azu♩)"] = "rbxassetid://116340302813502",
+	["17. Zero in Bloo... (DMC)"] = "rbxassetid://109473586258688",
+	["18. PH68 (ARAKI)"] = "rbxassetid://121559463895939",
+	["19. EXE FUNK"] = "rbxassetid://131415306381990",
+	["20. nothing would go (Yoi Katel)"] = "rbxassetid://106313756648332",
+	["21. BAD HAPPENING FUNK"] = "rbxassetid://111621504412077",
+	["22. LOW CORTISOL"] = "rbxassetid://110919391228823",
+	["23. ANALOG HORRORR FUNK"] = "rbxassetid://112214814544629",
+	["24. MENTE MÁ"] = "rbxassetid://98337901681441",
+	["25. HEAVENLY JUMPSTYLE"] = "rbxassetid://139945126932727",
+}
+
+-- ============================================================================
+-- 2. STATE & ORIGINAL SNAPSHOTS (รีเซ็ตทุกครั้งที่รันใหม่)
+-- ============================================================================
+local OriginalLighting = {
+	Brightness = Lighting.Brightness,
+	ClockTime = Lighting.ClockTime,
+	FogEnd = Lighting.FogEnd,
+	GlobalShadows = Lighting.GlobalShadows,
+}
+
+local State = {
+	-- Main & UI
+	WatermarkBall = true,
+	WatermarkText = true,
+	DragonRing = true,
+	BallShape = "วงกลม (Circle)",
+	ColorPreset = "Vortex Neon",
+	UIScale = 1.0,
+	Language = "TH",
+
+	-- Farm
+	AutoFarm = false,
+	FarmSpeed = 60,
+	FarmMethod = "ใกล้ที่สุด (Closest)",
+	MoneyFarmAFK = false,
+	PreventDeath = false,
+	PreventDeathHP = 35,
+	AntiAFK = false,
+	SelectedFarmMap = "",
+	AutoRebirthSelf = false,
+	RebirthTargetPlayer = "",
+
+	-- Player
+	WalkSpeed = 16,
+	JumpPower = 50,
+	Fly = false,
+	FlySpeed = 50,
+	Noclip = false,
+	BunnyHop = false,
+	InfiniteJump = false,
+	Invisible = false,
+	AutoHeal = false,
+	HealThreshold = 50,
+
+	-- Visuals
+	HighlightESP = false,
+	ESPColor = Color3.fromRGB(255, 50, 50),
+	Fullbright = false,
+	Crosshair = false,
+
+	-- Graphics
+	DarkTone = 0,
+	LightTone = 0,
+	ShadowStrength = 0.5,
+	GraphicsLevel = 5,
+	QualityLevel = 5,
+
+	-- Server Guard
+	AntiKick = false,
+	SavedJobId = game.JobId,
+	ServerAFK = false,
+
+	-- Code Runner (บันทึกอัตโนมัติสูงสุด 567 รายการ)
+	CodeInput = "",
+	InfinityRun = false,
+	CodeHistory = {},
+
+	-- Aimbot
+	Aimbot = false,
+	TriggerBot = false,
+	TeamCheck = true,
+	WallCheck = true,
+	AimPart = "Head",
+	Smoothness = 5,
+	ShowFOV = true,
+	FOVSize = 100,
+
+	-- Teleport
+	TargetTeleportPlayer = "",
+	TPX = "0",
+	TPY = "10",
+	TPZ = "0",
+
+	-- Music
+	MusicEnabled = false,
+	MusicVolume = 0.5,
+	MusicSpeed = 1.0,
+	SoundId = Playlist[PlaylistOrder[1]],
+}
+
+local SavedCollide = {}
+local SavedTransparency = {}
+local Logs = {}
+local LogLabel = nil
+local HistoryLabel = nil
+
+local function UpdateLogsUI()
+	if not LogLabel then return end
+	if #Logs == 0 then
+		LogLabel.Text = "ยังไม่มีบันทึก Logs ในรอบนี้"
+		return
+	end
+	local slice = {}
+	for i = math.max(1, #Logs - 15), #Logs do
+		table.insert(slice, Logs[i])
+	end
+	LogLabel.Text = table.concat(slice, "\n")
+end
+
+local function AddLog(msg)
+	table.insert(Logs, "[" .. os.date("%H:%M:%S") .. "] " .. tostring(msg))
+	if #Logs > 200 then table.remove(Logs, 1) end
+	UpdateLogsUI()
+end
+
+local function UpdateHistoryUI()
+	if not HistoryLabel then return end
+	if #State.CodeHistory == 0 then
+		HistoryLabel.Text = "ประวัติการรันโค้ดอัตโนมัติ (0 / 567): ยังไม่มีรายการ"
+		return
+	end
+	local lines = { string.format("ประวัติการรันโค้ดอัตโนมัติ (%d / 567):", #State.CodeHistory) }
+	for i = 1, math.min(10, #State.CodeHistory) do
+		table.insert(lines, "#" .. i .. ": " .. State.CodeHistory[i]:gsub("\n", " "):sub(1, 50))
+	end
+	HistoryLabel.Text = table.concat(lines, "\n")
+end
+
+local function SaveCodeHistory(codeText)
+	local clean = tostring(codeText or ""):match("^%s*(.-)%s*$")
+	if clean == "" then return end
+	table.insert(State.CodeHistory, 1, clean)
+	while #State.CodeHistory > 567 do
+		table.remove(State.CodeHistory)
+	end
+	UpdateHistoryUI()
+end
+
+-- ============================================================================
+-- 3. STRICT ON/OFF CONTROLLERS (เปิด = เปิดค่า / ปิด = ปิดค่าและคืนค่าทันที)
+-- ============================================================================
+local function ApplyFullbright(on)
+	State.Fullbright = on == true
+	pcall(function()
+		if State.Fullbright then
+			Lighting.Brightness = 2
+			Lighting.ClockTime = 14
+			Lighting.FogEnd = 100000
+			Lighting.GlobalShadows = false
+		else
+			Lighting.Brightness = OriginalLighting.Brightness
+			Lighting.ClockTime = OriginalLighting.ClockTime
+			Lighting.FogEnd = OriginalLighting.FogEnd
+			Lighting.GlobalShadows = OriginalLighting.GlobalShadows
+		end
+	end)
+end
+
+local function ApplyGraphics()
+	pcall(function()
+		if not State.Fullbright then
+			Lighting.Brightness = math.clamp(OriginalLighting.Brightness + (State.LightTone * 0.1) - (State.DarkTone * 0.1), 0, 10)
+			Lighting.ClockTime = math.clamp(OriginalLighting.ClockTime + (State.LightTone * 0.2) - (State.DarkTone * 0.2), 0, 24)
+			Lighting.GlobalShadows = State.ShadowStrength > 0.1
+		end
+		Lighting.FogEnd = State.GraphicsLevel * 15000
+		settings().Rendering.QualityLevel = math.clamp(math.floor(State.QualityLevel), 1, 10)
+	end)
+end
+
+local function ApplyNoclip(on)
+	State.Noclip = on == true
+	if not State.Noclip then
+		for part, wasCollide in pairs(SavedCollide) do
+			if part and part.Parent then
+				part.CanCollide = wasCollide
+			end
+			SavedCollide[part] = nil
+		end
+	end
+end
+
+local function ApplyInvisible(on)
+	State.Invisible = on == true
+	local char = LocalPlayer.Character
+	if not char then return end
+
+	if State.Invisible then
+		for _, obj in ipairs(char:GetDescendants()) do
+			if obj:IsA("BasePart") then
+				if SavedTransparency[obj] == nil then
+					SavedTransparency[obj] = obj.LocalTransparencyModifier
+				end
+				obj.LocalTransparencyModifier = 1
+			elseif obj:IsA("Decal") then
+				obj.Transparency = 1
+			elseif obj:IsA("BillboardGui") or obj:IsA("SurfaceGui") then
+				obj.Enabled = false
+			end
+		end
+	else
+		for obj, prev in pairs(SavedTransparency) do
+			if obj and obj.Parent then
+				obj.LocalTransparencyModifier = prev
+			end
+			SavedTransparency[obj] = nil
+		end
+		for _, obj in ipairs(char:GetDescendants()) do
+			if obj:IsA("Decal") then
+				obj.Transparency = 0
+			elseif obj:IsA("BillboardGui") or obj:IsA("SurfaceGui") then
+				obj.Enabled = true
+			end
+		end
+	end
+end
+
+local function ApplyESPForPlayer(plr)
+	if not plr or plr == LocalPlayer or not plr.Character then return end
+	pcall(function()
+		local hl = plr.Character:FindFirstChild("DSNPLO_ESP")
+		if State.HighlightESP then
+			if not hl then
+				hl = TrackInst(Instance.new("Highlight"))
+				hl.Name = "DSNPLO_ESP"
+				hl.Parent = plr.Character
+			end
+			hl.FillColor = State.ESPColor
+			hl.OutlineColor = Color3.new(1, 1, 1)
+			hl.FillTransparency = 0.5
+			hl.Enabled = true
+		elseif hl then
+			hl:Destroy()
+		end
+	end)
+end
+
+local MusicSound = TrackInst(Instance.new("Sound"))
+MusicSound.Name = "DSNPLO_Music"
+MusicSound.Looped = true
+MusicSound.Parent = SoundService
+
+local function ApplyMusic()
+	MusicSound.SoundId = State.SoundId
+	MusicSound.Volume = State.MusicVolume
+	MusicSound.PlaybackSpeed = State.MusicSpeed
+	if State.MusicEnabled then
+		pcall(function() if not MusicSound.IsPlaying then MusicSound:Play() end end)
+	else
+		pcall(function() MusicSound:Stop() end)
+	end
+end
+
+-- ============================================================================
+-- 4. UI BUILDER (Watermark Ball + Dragon Ring + Main Window + 15 Tabs)
+-- ============================================================================
+local guiParent = (RunService:IsStudio() and LocalPlayer:WaitForChild("PlayerGui"))
+	or (gethui and gethui())
+	or CoreGui
+if not pcall(function() return guiParent.Name end) then
+	guiParent = LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local ScreenGui = TrackInst(Instance.new("ScreenGui"))
+ScreenGui.Name = "DSNPLO_HUB_SCREEN_" .. tostring(math.floor(os.clock() * 1000))
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.DisplayOrder = 50
+ScreenGui.Parent = guiParent
+if protectgui then pcall(protectgui, ScreenGui) end
+
+local WatermarkText = Instance.new("TextLabel", ScreenGui)
+WatermarkText.Size = UDim2.fromOffset(300, 24)
+WatermarkText.Position = UDim2.new(0.5, -150, 0.02, 0)
+WatermarkText.BackgroundColor3 = Color3.fromRGB(16, 20, 34)
+WatermarkText.BackgroundTransparency = 0.25
+WatermarkText.TextColor3 = ColorPresets[State.ColorPreset].Text
+WatermarkText.Font = Enum.Font.GothamBold
+WatermarkText.TextSize = 11
+WatermarkText.Text = "DSNPLO HUB | VORTEX DELTA • Yinyanghub_Olivia"
+Instance.new("UICorner", WatermarkText).CornerRadius = UDim.new(1, 0)
+local WatermarkStroke = Instance.new("UIStroke", WatermarkText)
+WatermarkStroke.Color = ColorPresets[State.ColorPreset].Accent
+WatermarkStroke.Thickness = 1.2
+
+local BallBtn = Instance.new("ImageButton", ScreenGui)
+BallBtn.Size = UDim2.fromOffset(58, 58)
+BallBtn.Position = UDim2.new(0.86, 0, 0.16, 0)
+BallBtn.BackgroundColor3 = ColorPresets[State.ColorPreset].Panel
+BallBtn.Image = Brand.Logo
+BallBtn.ScaleType = Enum.ScaleType.Crop
+BallBtn.BorderSizePixel = 0
+local BallCorner = Instance.new("UICorner", BallBtn)
+BallCorner.CornerRadius = UDim.new(1, 0)
+local BallStroke = Instance.new("UIStroke", BallBtn)
+BallStroke.Color = ColorPresets[State.ColorPreset].Glow
+BallStroke.Thickness = 2.5
+
+local DragonRing = Instance.new("Frame", BallBtn)
+DragonRing.Size = UDim2.new(1, 16, 1, 16)
+DragonRing.Position = UDim2.new(0.5, 0, 0.5, 0)
+DragonRing.AnchorPoint = Vector2.new(0.5, 0.5)
+DragonRing.BackgroundTransparency = 1
+local DragonCorner = Instance.new("UICorner", DragonRing)
+DragonCorner.CornerRadius = UDim.new(1, 0)
+local DragonStroke = Instance.new("UIStroke", DragonRing)
+DragonStroke.Color = Color3.new(1, 1, 1)
+DragonStroke.Thickness = 3
+local DragonGrad = Instance.new("UIGradient", DragonStroke)
+DragonGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 220, 255)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(175, 80, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 175, 40)),
+})
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.fromOffset(620, 410)
+MainFrame.Position = UDim2.new(0.5, -310, 0.5, -205)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 18, 28)
+MainFrame.BackgroundTransparency = 0.08
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Color = Color3.fromRGB(55, 65, 88)
+MainStroke.Thickness = 1
+
+local MainScale = Instance.new("UIScale", MainFrame)
+MainScale.Scale = State.UIScale
+
+local TopBar = Instance.new("Frame", MainFrame)
+TopBar.Size = UDim2.new(1, 0, 0, 42)
+TopBar.BackgroundColor3 = Color3.fromRGB(23, 28, 42)
+TopBar.BorderSizePixel = 0
+
+local TitleLbl = Instance.new("TextLabel", TopBar)
+TitleLbl.Size = UDim2.new(0.7, 0, 1, 0)
+TitleLbl.Position = UDim2.fromOffset(14, 0)
+TitleLbl.BackgroundTransparency = 1
+TitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+TitleLbl.Font = Enum.Font.GothamBold
+TitleLbl.TextSize = 13
+TitleLbl.TextColor3 = Color3.fromRGB(240, 244, 255)
+TitleLbl.Text = "DSNPLO HUB | VORTEX DELTA • Yinyanghub_Olivia"
+
+local function MakeTopBtn(txt, rightOffset, fn)
+	local b = Instance.new("TextButton", TopBar)
+	b.Size = UDim2.fromOffset(26, 26)
+	b.Position = UDim2.new(1, rightOffset, 0.5, -13)
+	b.BackgroundColor3 = Color3.fromRGB(31, 38, 56)
+	b.TextColor3 = Color3.fromRGB(240, 244, 255)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.Text = txt
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+	b.MouseButton1Click:Connect(fn)
+end
+
+MakeTopBtn("—", -68, function() MainFrame.Visible = not MainFrame.Visible end)
+MakeTopBtn("×", -36, function()
+	if getgenv and type(getgenv().DSNPLO_HUB_CLEANUP) == "function" then
+		getgenv().DSNPLO_HUB_CLEANUP()
+	end
+end)
+
+-- Dragging TopBar & Watermark Ball
+do
+	local dragging, startInput, startPos = false, nil, nil
+	TopBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true; startInput = input.Position; startPos = MainFrame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	TrackConn(UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local d = input.Position - startInput
+			MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end))
+end
+
+do
+	local dragging, moved, startPos, dragStart = false, 0, BallBtn.Position, Vector2.zero
+	BallBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true; moved = 0; startPos = BallBtn.Position; dragStart = Vector2.new(input.Position.X, input.Position.Y)
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+					if moved < 8 then MainFrame.Visible = not MainFrame.Visible end
+				end
+			end)
+		end
+	end)
+	TrackConn(UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local d = Vector2.new(input.Position.X, input.Position.Y) - dragStart
+			moved = d.Magnitude
+			BallBtn.Position = UDim2.fromOffset(math.clamp(startPos.X.Offset + d.X, 10, 1200), math.clamp(startPos.Y.Offset + d.Y, 10, 700))
+		end
+	end))
+end
+
+local TabListFrame = Instance.new("ScrollingFrame", MainFrame)
+TabListFrame.Size = UDim2.new(0, 145, 1, -54)
+TabListFrame.Position = UDim2.fromOffset(10, 48)
+TabListFrame.BackgroundColor3 = Color3.fromRGB(23, 28, 42)
+TabListFrame.BorderSizePixel = 0
+TabListFrame.ScrollBarThickness = 3
+TabListFrame.CanvasSize = UDim2.new()
+TabListFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Instance.new("UICorner", TabListFrame).CornerRadius = UDim.new(0, 8)
+local TabLayout = Instance.new("UIListLayout", TabListFrame)
+TabLayout.Padding = UDim.new(0, 4)
+
+local PageHolder = Instance.new("Frame", MainFrame)
+PageHolder.Size = UDim2.new(1, -170, 1, -54)
+PageHolder.Position = UDim2.fromOffset(162, 48)
+PageHolder.BackgroundTransparency = 1
+
+local Pages = {}
+local TabButtons = {}
+local AllToggleUpdaters = {}
+
+local function CreatePage(name)
+	local page = Instance.new("ScrollingFrame", PageHolder)
+	page.Size = UDim2.fromScale(1, 1)
+	page.BackgroundColor3 = Color3.fromRGB(23, 28, 42)
+	page.BorderSizePixel = 0
+	page.ScrollBarThickness = 4
+	page.CanvasSize = UDim2.new()
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.Visible = false
+	Instance.new("UICorner", page).CornerRadius = UDim.new(0, 8)
+
+	local pad = Instance.new("UIPadding", page)
+	pad.PaddingTop = UDim.new(0, 8); pad.PaddingBottom = UDim.new(0, 12)
+	pad.PaddingLeft = UDim.new(0, 10); pad.PaddingRight = UDim.new(0, 10)
+
+	local list = Instance.new("UIListLayout", page)
+	list.Padding = UDim.new(0, 6)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local btn = Instance.new("TextButton", TabListFrame)
+	btn.Size = UDim2.new(1, -8, 0, 30)
+	btn.Position = UDim2.fromOffset(4, 0)
+	btn.BackgroundColor3 = Color3.fromRGB(31, 38, 56)
+	btn.TextColor3 = Color3.fromRGB(240, 244, 255)
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 11
+	btn.Text = name
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+
+	btn.MouseButton1Click:Connect(function()
+		for _, p in pairs(Pages) do p.Visible = false end
+		for _, b in pairs(TabButtons) do b.BackgroundColor3 = Color3.fromRGB(31, 38, 56) end
+		page.Visible = true
+		btn.BackgroundColor3 = Color3.fromRGB(91, 119, 255)
+	end)
+
+	Pages[name] = page
+	TabButtons[name] = btn
+	if #TabButtons == 0 then end
+	return page
+end
+
+local function AddButton(page, label, fn)
+	local b = Instance.new("TextButton", page)
+	b.Size = UDim2.new(1, 0, 0, 34)
+	b.BackgroundColor3 = Color3.fromRGB(31, 38, 56)
+	b.TextColor3 = Color3.fromRGB(240, 244, 255)
+	b.Font = Enum.Font.GothamSemibold
+	b.TextSize = 12
+	b.Text = label
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+	b.MouseButton1Click:Connect(function() pcall(fn) end)
+	return b
+end
+
+local function AddToggle(page, label, initial, fn)
+	local row = Instance.new("Frame", page)
+	row.Size = UDim2.new(1, 0, 0, 36)
+	row.BackgroundColor3 = Color3.fromRGB(15, 18, 28)
+	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 7)
+
+	local lbl = Instance.new("TextLabel", row)
+	lbl.Size = UDim2.new(1, -64, 1, 0)
+	lbl.Position = UDim2.fromOffset(10, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextColor3 = Color3.fromRGB(240, 244, 255)
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 12
+	lbl.Text = label
+
+	local sw = Instance.new("TextButton", row)
+	sw.Size = UDim2.fromOffset(44, 22)
+	sw.Position = UDim2.new(1, -54, 0.5, -11)
+	sw.Font = Enum.Font.GothamBold
+	sw.TextSize = 10
+	Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
+
+	local active = initial == true
+	local function setState(val, fire)
+		active = val == true
+		sw.BackgroundColor3 = active and Color3.fromRGB(45, 200, 130) or Color3.fromRGB(55, 65, 88)
+		sw.TextColor3 = Color3.new(1, 1, 1)
+		sw.Text = active and "ON" or "OFF"
+		if fire ~= false and fn then
+			pcall(fn, active)
+		end
+	end
+
+	sw.MouseButton1Click:Connect(function() setState(not active, true) end)
+	setState(active, false)
+	table.insert(AllToggleUpdaters, setState)
+	return setState
+end
+
+local function AddSlider(page, label, minVal, maxVal, defaultVal, fn)
+	local row = Instance.new("Frame", page)
+	row.Size = UDim2.new(1, 0, 0, 48)
+	row.BackgroundColor3 = Color3.fromRGB(15, 18, 28)
+	Instance.new("UICorner", row).CornerRadius = UDim.new(0, 7)
+
+	local lbl = Instance.new("TextLabel", row)
+	lbl.Size = UDim2.new(1, -20, 0, 20)
+	lbl.Position = UDim2.fromOffset(10, 3)
+	lbl.BackgroundTransparency = 1
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextColor3 = Color3.fromRGB(240, 244, 255)
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 11
+
+	local bar = Instance.new("Frame", row)
+	bar.Size = UDim2.new(1, -20, 0, 8)
+	bar.Position = UDim2.fromOffset(10, 30)
+	bar.BackgroundColor3 = Color3.fromRGB(31, 38, 56)
+	Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+
+	local fill = Instance.new("Frame", bar)
+	fill.Size = UDim2.new(0, 0, 1, 0)
+	fill.BackgroundColor3 = Color3.fromRGB(91, 119, 255)
+	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+	local current = defaultVal
+	local function setVal(v)
+		current = math.clamp(math.floor(v * 100 + 0.5) / 100, minVal, maxVal)
+		local ratio = (current - minVal) / math.max(0.0001, (maxVal - minVal))
+		fill.Size = UDim2.new(math.clamp(ratio, 0, 1), 0, 1, 0)
+		lbl.Text = label .. ": " .. tostring(current)
+		if fn then pcall(fn, current) end
+	end
+
+	local dragging = false
+	bar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			local r = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
+			setVal(minVal + r * (maxVal - minVal))
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	TrackConn(UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local r = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
+			setVal(minVal + r * (maxVal - minVal))
+		end
+	end))
+
+	setVal(current)
+	return setVal
+end
+
+local function AddInput(page, placeholder, multi, fn)
+	local box = Instance.new("TextBox", page)
+	box.Size = UDim2.new(1, 0, 0, multi and 95 or 34)
+	box.BackgroundColor3 = Color3.fromRGB(15, 18, 28)
+	box.TextColor3 = Color3.fromRGB(240, 244, 255)
+	box.PlaceholderText = placeholder
+	box.PlaceholderColor3 = Color3.fromRGB(140, 150, 175)
+	box.Font = Enum.Font.Code
+	box.TextSize = 11
+	box.MultiLine = multi == true
+	box.TextWrapped = multi == true
+	box.ClearTextOnFocus = false
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.TextYAlignment = multi and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center
+	box.Text = ""
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 7)
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		if fn then fn(box.Text) end
+	end)
+	return box
+end
+
+local function AddTextBlock(page, initialText, height)
+	local lbl = Instance.new("TextLabel", page)
+	lbl.Size = UDim2.new(1, 0, 0, height or 60)
+	lbl.BackgroundColor3 = Color3.fromRGB(15, 18, 28)
+	lbl.TextColor3 = Color3.fromRGB(200, 215, 240)
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextYAlignment = Enum.TextYAlignment.Top
+	lbl.TextWrapped = true
+	lbl.Text = initialText or ""
+	Instance.new("UICorner", lbl).CornerRadius = UDim.new(0, 7)
+	return lbl
+end
+
+-- ============================================================================
+-- 5. POPULATE ALL 15 CATEGORIES
+-- ============================================================================
+local pMain = CreatePage("หน้าหลัก (Main)")
+local pFarm = CreatePage("ฟาร์ม (Farm)")
+local pPlayer = CreatePage("ผู้เล่น (Player)")
+local pVisuals = CreatePage("การมองเห็น (Visuals)")
+local pGraphics = CreatePage("ภาพและกราฟฟิก")
+local pServer = CreatePage("ป้องกัน Server")
+local pCode = CreatePage("รันโค้ดอัตโนมัติ")
+local pWeapon = CreatePage("ปรับปืน (Weapon)")
+local pAimbot = CreatePage("ล็อกเป้า (Aimbot)")
+local pTeleport = CreatePage("เทเลพอร์ต (TP)")
+local pMusic = CreatePage("เพลง (Music)")
+local pStats = CreatePage("สถานะระบบ")
+local pLogs = CreatePage("Logs & ปรับ UI")
+local pSettings = CreatePage("การตั้งค่า")
+local pMore = CreatePage("เพิ่มเติม")
+
+Pages["หน้าหลัก (Main)"].Visible = true
+TabButtons["หน้าหลัก (Main)"].BackgroundColor3 = Color3.fromRGB(91, 119, 255)
+
+-- [1] Main
+AddToggle(pMain, "Watermark Ball & Dragon Ring", true, function(v)
+	State.WatermarkBall = v; BallBtn.Visible = v; AddLog("Watermark Ball: " .. tostring(v))
+end)
+AddButton(pMain, "ย่อ / ขยาย หน้าต่างหลัก", function()
+	MainFrame.Visible = not MainFrame.Visible; AddLog("สลับย่อ/ขยายหน้าต่างหลัก")
+end)
+AddButton(pMain, "รีเซ็ตตัวละครทันที (Instant Respawn)", function()
+	if LocalPlayer.Character then LocalPlayer.Character:BreakJoints() end
+	AddLog("รีเซ็ตตัวละครทันที")
+end)
+AddButton(pMain, "บูสต์ FPS (FPS Booster)", function()
+	pcall(function()
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+		for _, obj in ipairs(Workspace:GetDescendants()) do
+			if obj:IsA("BasePart") then obj.Material = Enum.Material.SmoothPlastic
+			elseif obj:IsA("Decal") or obj:IsA("Texture") then obj.Transparency = 1
+			elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") then obj.Enabled = false end
+		end
+	end)
+	AddLog("เปิดใช้งาน FPS Booster")
+end)
+
+-- [2] Farm
+AddToggle(pFarm, "Auto Farm", false, function(v) State.AutoFarm = v; AddLog("Auto Farm: " .. tostring(v)) end)
+AddSlider(pFarm, "Speed in Farming", 16, 300, 60, function(v) State.FarmSpeed = v end)
+AddButton(pFarm, "Farming Methods: สลับโหมดเป้าหมาย (ใกล้สุด / เงิน / พลังสูง)", function()
+	local modes = { "ใกล้ที่สุด (Closest)", "เน้นจุดเก็บ/เงิน (Collect/Money)", "เน้นเป้าหมายพลังสูง (High Value)" }
+	for i, m in ipairs(modes) do
+		if m == State.FarmMethod then
+			State.FarmMethod = modes[(i % #modes) + 1]
+			break
+		end
+	end
+	AddLog("Farming Method: " .. State.FarmMethod)
+end)
+AddToggle(pFarm, "Money Farm + AFK", false, function(v) State.MoneyFarmAFK = v; AddLog("Money Farm + AFK: " .. tostring(v)) end)
+AddToggle(pFarm, "To Prevent Death (ขึ้นด้านบนเมื่อเลือดต่ำ)", false, function(v) State.PreventDeath = v; AddLog("To Prevent Death: " .. tostring(v)) end)
+AddToggle(pFarm, "AFK (กันหลุดห้อง)", false, function(v) State.AntiAFK = v; AddLog("AFK: " .. tostring(v)) end)
+AddButton(pFarm, "Farm Map (สแกนและเทเลพอร์ตไปจุดฟาร์ม)", function()
+	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		for _, obj in ipairs(Workspace:GetDescendants()) do
+			local n = string.lower(obj.Name)
+			if (obj:IsA("BasePart") or obj:IsA("Model")) and (string.find(n, "farm") or string.find(n, "zone") or string.find(n, "area")) then
+				local cf = obj:IsA("Model") and obj:GetPivot() or obj.CFrame
+				hrp.CFrame = cf + Vector3.new(0, 5, 0)
+				AddLog("Farm Map TP -> " .. obj.Name)
+				break
+			end
+		end
+	end
+end)
+AddButton(pFarm, "Rebirth Myself (ทำทันที)", function()
+	for _, r in ipairs(ReplicatedStorage:GetDescendants()) do
+		if r:IsA("RemoteEvent") and string.find(string.lower(r.Name), "rebirth") then
+			pcall(function() r:FireServer() end)
+		end
+	end
+	AddLog("Rebirth Myself (ทันที)")
+end)
+AddToggle(pFarm, "Rebirth Myself (อัตโนมัติ)", false, function(v) State.AutoRebirthSelf = v; AddLog("Auto Rebirth Myself: " .. tostring(v)) end)
+AddInput(pFarm, "ชื่อผู้เล่นเป้าหมายสำหรับ Rebirth Player...", false, function(txt) State.RebirthTargetPlayer = txt end)
+AddButton(pFarm, "Rebirth Player (ส่งคำสั่งไปผู้เล่นเป้าหมาย)", function()
+	local target = Players:FindFirstChild(State.RebirthTargetPlayer)
+	if target then
+		for _, r in ipairs(ReplicatedStorage:GetDescendants()) do
+			if r:IsA("RemoteEvent") and string.find(string.lower(r.Name), "rebirth") then
+				pcall(function() r:FireServer(target) end)
+			end
+		end
+		AddLog("Rebirth Player -> " .. target.Name)
+	end
+end)
+
+-- [3] Player
+AddSlider(pPlayer, "ความเร็วเดิน (WalkSpeed)", 16, 300, 16, function(v) State.WalkSpeed = v end)
+AddSlider(pPlayer, "แรงกระโดด (JumpPower)", 50, 350, 50, function(v) State.JumpPower = v end)
+AddToggle(pPlayer, "โหมดบิน (Fly - คอมกด W / มือถือเดินหน้า)", false, function(v)
+	State.Fly = v
+	if not v and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+		LocalPlayer.Character.HumanoidRootPart.AssemblyLinearVelocity = Vector3.zero
+	end
+	AddLog("Fly: " .. tostring(v))
+end)
+AddSlider(pPlayer, "ความเร็วบิน (Fly Speed)", 10, 250, 50, function(v) State.FlySpeed = v end)
+AddToggle(pPlayer, "เดินทะลุกำแพง (Noclip)", false, function(v) ApplyNoclip(v); AddLog("Noclip: " .. tostring(v)) end)
+AddToggle(pPlayer, "กระโดดต่อเนื่อง (Bunny Hop)", false, function(v) State.BunnyHop = v; AddLog("Bunny Hop: " .. tostring(v)) end)
+AddToggle(pPlayer, "กระโดดกลางอากาศไม่จำกัด (Infinite Jump)", false, function(v) State.InfiniteJump = v; AddLog("Infinite Jump: " .. tostring(v)) end)
+AddToggle(pPlayer, "ล่องหน (Invisible)", false, function(v) ApplyInvisible(v); AddLog("Invisible: " .. tostring(v)) end)
+AddToggle(pPlayer, "ฮีลเลือดอัตโนมัติ (Auto Heal 30/50/70%)", false, function(v) State.AutoHeal = v; AddLog("Auto Heal: " .. tostring(v)) end)
+AddButton(pPlayer, "สลับเกณฑ์ Auto Heal (30% / 50% / 70%)", function()
+	local thresholds = { 30, 50, 70 }
+	for i, t in ipairs(thresholds) do
+		if t == State.HealThreshold then
+			State.HealThreshold = thresholds[(i % #thresholds) + 1]
+			break
+		end
+	end
+	AddLog("เกณฑ์ Auto Heal: " .. State.HealThreshold .. "%")
+end)
+AddButton(pPlayer, "คืนค่าความเร็วและแรงกระโดดเริ่มต้น (16 / 50)", function()
+	State.WalkSpeed = 16; State.JumpPower = 50
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+		local h = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		h.WalkSpeed = 16; h.JumpPower = 50
+	end
+	AddLog("คืนค่า WalkSpeed = 16, JumpPower = 50")
+end)
+
+-- [4] Visuals
+AddToggle(pVisuals, "มองทะลุผู้เล่นเรืองแสง (Highlight ESP)", false, function(v)
+	State.HighlightESP = v
+	for _, p in ipairs(Players:GetPlayers()) do ApplyESPForPlayer(p) end
+	AddLog("Highlight ESP: " .. tostring(v))
+end)
+AddButton(pVisuals, "สลับสีเรืองแสง ESP", function()
+	local colors = {
+		Color3.fromRGB(255, 50, 50),
+		Color3.fromRGB(0, 210, 255),
+		Color3.fromRGB(50, 235, 130),
+		Color3.fromRGB(255, 200, 50),
+		Color3.fromRGB(180, 95, 255),
+	}
+	for i, c in ipairs(colors) do
+		if c == State.ESPColor then
+			State.ESPColor = colors[(i % #colors) + 1]
+			break
+		end
+	end
+	for _, p in ipairs(Players:GetPlayers()) do ApplyESPForPlayer(p) end
+	AddLog("เปลี่ยนสี ESP แล้ว")
+end)
+AddToggle(pVisuals, "สว่างทั้งแมพ (Fullbright)", false, function(v) ApplyFullbright(v); AddLog("Fullbright: " .. tostring(v)) end)
+
+local CrosshairGui = TrackInst(Instance.new("ScreenGui"))
+CrosshairGui.Name = "DSNPLO_Crosshair"
+CrosshairGui.ResetOnSpawn = false
+CrosshairGui.IgnoreGuiInset = true
+CrosshairGui.Enabled = false
+CrosshairGui.Parent = guiParent
+local Dot = Instance.new("Frame", CrosshairGui)
+Dot.Size = UDim2.fromOffset(6, 6); Dot.Position = UDim2.new(0.5, -3, 0.5, -3)
+Dot.BackgroundColor3 = Color3.fromRGB(0, 255, 140); Dot.BorderSizePixel = 0
+Instance.new("UICorner", Dot).CornerRadius = UDim.new(1, 0)
+
+AddToggle(pVisuals, "เป้าเล็งกลางจอ (Crosshair)", false, function(v)
+	State.Crosshair = v; CrosshairGui.Enabled = v; AddLog("Crosshair: " .. tostring(v))
+end)
+
+-- [5] Graphics
+AddSlider(pGraphics, "ปรับแสงโทนเข้ม", 0, 10, 0, function(v) State.DarkTone = v; ApplyGraphics() end)
+AddSlider(pGraphics, "ปรับแสงโทนอ่อน", 0, 10, 0, function(v) State.LightTone = v; ApplyGraphics() end)
+AddSlider(pGraphics, "ปรับแรงเงา", 0, 1, 0.5, function(v) State.ShadowStrength = v; ApplyGraphics() end)
+AddSlider(pGraphics, "ปรับกราฟฟิก", 1, 10, 5, function(v) State.GraphicsLevel = v; ApplyGraphics() end)
+AddSlider(pGraphics, "ปรับคุณภาพ", 1, 10, 5, function(v) State.QualityLevel = v; ApplyGraphics() end)
+
+-- [6] Server Guard
+AddToggle(pServer, "ป้องกันการเด้งออกจากเซิร์ฟเวอร์", false, function(v) State.AntiKick = v; AddLog("ป้องกันเด้งออกเซิร์ฟ: " .. tostring(v)) end)
+AddButton(pServer, "หา Server ของตัวเองหรือ Server อันเก่า", function()
+	if State.SavedJobId ~= "" then
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, State.SavedJobId, LocalPlayer)
+	else
+		TeleportService:Teleport(game.PlaceId, LocalPlayer)
+	end
+end)
+AddButton(pServer, "หา Server ที่คนน้อย", function()
+	local ok, res = pcall(function()
+		return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=50"))
+	end)
+	if ok and res and res.data then
+		for _, srv in ipairs(res.data) do
+			if srv.id ~= game.JobId and srv.playing < srv.maxPlayers then
+				TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, LocalPlayer)
+				return
+			end
+		end
+	end
+	TeleportService:Teleport(game.PlaceId, LocalPlayer)
+end)
+AddButton(pServer, "หา Server ดี", function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
+AddToggle(pServer, "ระบบ AFK ใน Server", false, function(v) State.ServerAFK = v; AddLog("ระบบ AFK ใน Server: " .. tostring(v)) end)
+
+-- [7] Code Runner & 567 Auto History
+AddInput(pCode, "-- วางโค้ด Lua ในช่องสี่เหลี่ยมนี้...", true, function(txt) State.CodeInput = txt end)
+AddButton(pCode, "Run Code (รันโค้ด 1 ครั้ง)", function()
+	if State.CodeInput:gsub("%s+", "") == "" then return end
+	SaveCodeHistory(State.CodeInput)
+	local fn, err = loadstring(State.CodeInput)
+	if fn then
+		pcall(fn)
+		AddLog("Run Code 1 ครั้งสำเร็จ")
+	else
+		AddLog("Syntax Error: " .. tostring(err))
+	end
+end)
+AddToggle(pCode, "Infinity Run (รันโค้ดแบบไม่จำกัดครั้ง)", false, function(v)
+	State.InfinityRun = v
+	if v and State.CodeInput:gsub("%s+", "") ~= "" then SaveCodeHistory(State.CodeInput) end
+	AddLog("Infinity Run: " .. tostring(v))
+end)
+HistoryLabel = AddTextBlock(pCode, "ประวัติการรันโค้ดอัตโนมัติ (0 / 567): ยังไม่มีรายการ", 110)
+
+-- [8] Weapon Mods
+AddButton(pWeapon, "ปิดแรงดีดและกระจาย (No Recoil & Spread)", function()
+	local c = 0
+	for _, bag in ipairs({ LocalPlayer.Backpack, LocalPlayer.Character }) do
+		if bag then
+			for _, tool in ipairs(bag:GetChildren()) do
+				if tool:IsA("Tool") then
+					for _, v in ipairs(tool:GetDescendants()) do
+						if v:IsA("NumberValue") or v:IsA("IntValue") then
+							local n = string.lower(v.Name)
+							if string.find(n, "recoil") or string.find(n, "spread") or string.find(n, "kick") then
+								v.Value = 0; c += 1
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	AddLog("No Recoil & Spread ปรับแล้ว " .. c .. " ค่า")
+end)
+AddButton(pWeapon, "เพิ่มกระสุนและลดเวลารีโหลด", function()
+	local c = 0
+	for _, bag in ipairs({ LocalPlayer.Backpack, LocalPlayer.Character }) do
+		if bag then
+			for _, tool in ipairs(bag:GetChildren()) do
+				if tool:IsA("Tool") then
+					for _, v in ipairs(tool:GetDescendants()) do
+						if v:IsA("NumberValue") or v:IsA("IntValue") then
+							local n = string.lower(v.Name)
+							if string.find(n, "ammo") or string.find(n, "clip") or string.find(n, "mag") then
+								v.Value = 999; c += 1
+							elseif string.find(n, "reload") then
+								v.Value = 0.05; c += 1
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	AddLog("เพิ่มกระสุน/ลดรีโหลด ปรับแล้ว " .. c .. " ค่า")
+end)
+
+-- [9] Aimbot
+AddToggle(pAimbot, "เปิดระบบล็อกเป้า (Aimbot)", false, function(v) State.Aimbot = v; AddLog("Aimbot: " .. tostring(v)) end)
+AddToggle(pAimbot, "ลั่นไกอัตโนมัติ (TriggerBot)", false, function(v) State.TriggerBot = v; AddLog("TriggerBot: " .. tostring(v)) end)
+AddToggle(pAimbot, "ไม่ล็อกทีมเดียวกัน (Team Check)", true, function(v) State.TeamCheck = v end)
+AddToggle(pAimbot, "เช็กกำแพงบัง (Wall Check)", true, function(v) State.WallCheck = v end)
+AddButton(pAimbot, "สลับจุดล็อกเป้า (Head / HumanoidRootPart / UpperTorso)", function()
+	local parts = { "Head", "HumanoidRootPart", "UpperTorso" }
+	for i, pt in ipairs(parts) do
+		if pt == State.AimPart then State.AimPart = parts[(i % #parts) + 1]; break end
+	end
+	AddLog("จุดล็อกเป้า: " .. State.AimPart)
+end)
+AddSlider(pAimbot, "ความเนียนในการล็อก (Smoothness)", 1, 20, 5, function(v) State.Smoothness = v end)
+AddToggle(pAimbot, "แสดงวงกลม FOV", true, function(v) State.ShowFOV = v end)
+AddSlider(pAimbot, "ขนาดวงกลม FOV", 20, 450, 100, function(v) State.FOVSize = v end)
+
+-- [10] Teleport
+AddInput(pTeleport, "ชื่อผู้เล่นเป้าหมายสำหรับเทเลพอร์ต...", false, function(txt) State.TargetTeleportPlayer = txt end)
+AddButton(pTeleport, "เทเลพอร์ตไปหาผู้เล่นที่เลือก", function()
+	local target = Players:FindFirstChild(State.TargetTeleportPlayer)
+	local myHRP = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	local tHRP = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+	if myHRP and tHRP then
+		myHRP.CFrame = tHRP.CFrame + Vector3.new(0, 3, 0)
+		AddLog("TP ไปหาผู้เล่น: " .. target.Name)
+	end
+end)
+local boxX = AddInput(pTeleport, "พิกัด X", false, function(t) State.TPX = t end)
+local boxY = AddInput(pTeleport, "พิกัด Y", false, function(t) State.TPY = t end)
+local boxZ = AddInput(pTeleport, "พิกัด Z", false, function(t) State.TPZ = t end)
+AddButton(pTeleport, "ดึงพิกัดปัจจุบันมาใส่", function()
+	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		boxX.Text = string.format("%.1f", hrp.Position.X)
+		boxY.Text = string.format("%.1f", hrp.Position.Y)
+		boxZ.Text = string.format("%.1f", hrp.Position.Z)
+		AddLog("ดึงพิกัดปัจจุบันเรียบร้อย")
+	end
+end)
+AddButton(pTeleport, "เทเลพอร์ตไปยังพิกัด (X, Y, Z)", function()
+	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		hrp.CFrame = CFrame.new(tonumber(State.TPX) or 0, tonumber(State.TPY) or 10, tonumber(State.TPZ) or 0)
+		AddLog(string.format("TP พิกัด (%s, %s, %s)", State.TPX, State.TPY, State.TPZ))
+	end
+end)
+AddButton(pTeleport, "รีเฟรชรายชื่อผู้เล่น", function()
+	local names = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer then table.insert(names, p.Name) end
+	end
+	AddLog("ผู้เล่นในห้อง: " .. table.concat(names, ", "))
+end)
+
+-- [11] Music (25 Tracks)
+local songIndex = 1
+AddToggle(pMusic, "เปิด/ปิด เพลงประกอบ", false, function(v) State.MusicEnabled = v; ApplyMusic(); AddLog("Music: " .. tostring(v)) end)
+AddButton(pMusic, "เปลี่ยนเพลงถัดไป (รายการเพลง 25 เพลง)", function()
+	songIndex = (songIndex % #PlaylistOrder) + 1
+	local key = PlaylistOrder[songIndex]
+	State.SoundId = Playlist[key]
+	ApplyMusic()
+	AddLog("เล่นเพลง: " .. key)
+end)
+AddInput(pMusic, "ใส่ Sound ID หรือลิงก์ Roblox เอง...", false, function(txt)
+	local id = string.match(tostring(txt), "%d+")
+	if id then State.SoundId = "rbxassetid://" .. id; ApplyMusic() end
+end)
+AddSlider(pMusic, "ระดับความดังของเพลง", 0, 3, 0.5, function(v) State.MusicVolume = v; ApplyMusic() end)
+AddSlider(pMusic, "ความเร็วเพลง (Pitch / Speed)", 0.5, 2, 1, function(v) State.MusicSpeed = v; ApplyMusic() end)
+
+-- [12] Performance
+local PerfLabel = AddTextBlock(pStats, "FPS: -- | Ping: -- ms | Receive/Send: -- / -- KB/s", 70)
+
+-- [13] Logs & UI
+AddButton(pLogs, "สลับรูปแบบลูกบอลโลโก้ (วงกลม / สี่เหลี่ยมมุมฉาก / สี่เหลี่ยมขอบโค้ง)", function()
+	if State.BallShape == "วงกลม (Circle)" then
+		State.BallShape = "สี่เหลี่ยมมุมฉาก"
+		BallCorner.CornerRadius = UDim.new(0, 0); DragonCorner.CornerRadius = UDim.new(0, 0)
+	elseif State.BallShape == "สี่เหลี่ยมมุมฉาก" then
+		State.BallShape = "สี่เหลี่ยมขอบโค้ง"
+		BallCorner.CornerRadius = UDim.new(0, 12); DragonCorner.CornerRadius = UDim.new(0, 12)
+	else
+		State.BallShape = "วงกลม (Circle)"
+		BallCorner.CornerRadius = UDim.new(1, 0); DragonCorner.CornerRadius = UDim.new(1, 0)
+	end
+	AddLog("รูปแบบลูกบอล: " .. State.BallShape)
+end)
+AddToggle(pLogs, "ขอบวงล้อลายมังกรหมุนรอบ ๆ", true, function(v) State.DragonRing = v; DragonRing.Visible = v end)
+AddButton(pLogs, "สลับชุดสีสำเร็จรูป (Vortex Neon / Dragon Crimson / Emerald Vortex / Violet Delta)", function()
+	local order = { "Vortex Neon", "Dragon Crimson", "Emerald Vortex", "Violet Delta" }
+	for i, name in ipairs(order) do
+		if name == State.ColorPreset then
+			State.ColorPreset = order[(i % #order) + 1]
+			break
+		end
+	end
+	local pal = ColorPresets[State.ColorPreset]
+	WatermarkText.TextColor3 = pal.Text; WatermarkStroke.Color = pal.Accent
+	BallBtn.BackgroundColor3 = pal.Panel; BallStroke.Color = pal.Glow
+	AddLog("ชุดสี: " .. State.ColorPreset)
+end)
+AddSlider(pLogs, "ย่อ/ขยาย ขนาด UI (Scale)", 0.6, 1.25, 1.0, function(v) State.UIScale = v; MainScale.Scale = v end)
+AddToggle(pLogs, "แสดงลายน้ำข้อความ", true, function(v) State.WatermarkText = v; WatermarkText.Visible = v end)
+AddToggle(pLogs, "แสดงลูกบอลโลโก้ลายน้ำบนจอ", true, function(v) State.WatermarkBall = v; BallBtn.Visible = v end)
+AddButton(pLogs, "ล้างบันทึก Logs ทั้งหมด", function() Logs = {}; UpdateLogsUI() end)
+LogLabel = AddTextBlock(pLogs, "เริ่มต้นระบบบันทึก Logs...", 130)
+UpdateLogsUI()
+
+-- [14] Settings
+AddTextBlock(pSettings, "แบรนด์: DSNPLO HUB | ค่าย: VORTEX DELTA\nผู้จัดทำ: Yinyanghub_Olivia | ผู้ร่วมจัดทำ: GEMINI AI", 55)
+AddButton(pSettings, "สลับภาษา (ไทย / English)", function()
+	if State.Language == "TH" then
+		State.Language = "EN"
+		TitleLbl.Text = "DSNPLO HUB | VORTEX DELTA • By Yinyanghub_Olivia & GEMINI AI"
+	else
+		State.Language = "TH"
+		TitleLbl.Text = "DSNPLO HUB | VORTEX DELTA • Yinyanghub_Olivia"
+	end
+	AddLog("เปลี่ยนภาษาเป็น: " .. State.Language)
+end)
+AddButton(pSettings, "รีเซ็ตสวิตช์และค่าทั้งหมดกลับเป็นค่าเริ่มต้นทันที", function()
+	for _, setFn in ipairs(AllToggleUpdaters) do
+		setFn(false, true)
+	end
+	ApplyFullbright(false); ApplyInvisible(false); ApplyNoclip(false)
+	State.WalkSpeed = 16; State.JumpPower = 50
+	AddLog("รีเซ็ตสวิตช์และค่าทั้งหมดเรียบร้อย")
+end)
+
+-- [15] More
+AddTextBlock(pMore, "เวอร์ชั่นสคริปต์: " .. Brand.Version .. "\nDiscord: " .. Brand.Discord .. "\nTikTok: " .. Brand.TikTok, 65)
+AddButton(pMore, "คัดลอกลิงก์ Discord", function()
+	if setclipboard then setclipboard(Brand.Discord) end
+	AddLog("คัดลอก Discord: " .. Brand.Discord)
+end)
+AddButton(pMore, "คัดลอก TikTok (@Yinyanghub_Olivia)", function()
+	if setclipboard then setclipboard(Brand.TikTok) end
+	AddLog("คัดลอก TikTok: " .. Brand.TikTok)
+end)
+
+-- ============================================================================
+-- 6. CENTRAL LOOPS & CLEANUP
+-- ============================================================================
+local fps = 60
+TrackConn(RunService.RenderStepped:Connect(function(dt)
+	if not IsRunning then return end
+	fps = math.floor(1 / math.max(dt, 0.001) + 0.5)
+
+	if State.DragonRing and BallBtn.Visible and DragonRing.Visible then
+		DragonGrad.Rotation = (DragonGrad.Rotation + dt * 140) % 360
+	end
+
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+
+	if hum and hrp and hum.Health > 0 then
+		if hum.WalkSpeed ~= State.WalkSpeed then hum.WalkSpeed = State.WalkSpeed end
+		hum.UseJumpPower = true
+		if hum.JumpPower ~= State.JumpPower then hum.JumpPower = State.JumpPower end
+
+		if State.AutoHeal and hum.MaxHealth > 0 then
+			if ((hum.Health / hum.MaxHealth) * 100) <= State.HealThreshold then
+				hum.Health = hum.MaxHealth
+			end
+		end
+
+		if State.PreventDeath and hum.MaxHealth > 0 then
+			if ((hum.Health / hum.MaxHealth) * 100) <= State.PreventDeathHP then
+				hrp.CFrame = hrp.CFrame + Vector3.new(0, 65, 0)
+			end
+		end
+
+		if State.BunnyHop and UserInputService:IsKeyDown(Enum.KeyCode.Space) and hum.FloorMaterial ~= Enum.Material.Air then
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+
+		if State.Fly and Camera then
+			local dir = Vector3.zero
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += Camera.CFrame.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= Camera.CFrame.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= Camera.CFrame.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += Camera.CFrame.RightVector end
+			if hum.MoveDirection.Magnitude > 0.05 then dir += hum.MoveDirection end
+			if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then dir -= Vector3.new(0, 1, 0) end
+			hrp.AssemblyLinearVelocity = dir.Magnitude > 0 and (dir.Unit * State.FlySpeed) or Vector3.zero
+		end
+	end
+
+	if State.Aimbot and Camera then
+		local bestPart, bestDist = nil, State.FOVSize
+		local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character then
+				if State.TeamCheck and plr.Team and LocalPlayer.Team and plr.Team == LocalPlayer.Team then continue end
+				local h = plr.Character:FindFirstChildOfClass("Humanoid")
+				local pt = plr.Character:FindFirstChild(State.AimPart) or plr.Character:FindFirstChild("HumanoidRootPart")
+				if h and h.Health > 0 and pt then
+					local sp, onScreen = Camera:WorldToViewportPoint(pt.Position)
+					if onScreen then
+						local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+						if d <= bestDist then
+							if not State.WallCheck then
+								bestDist = d; bestPart = pt
+							else
+								local rp = RaycastParams.new()
+								rp.FilterType = Enum.RaycastFilterType.Exclude
+								rp.FilterDescendantsInstances = { LocalPlayer.Character, plr.Character }
+								if Workspace:Raycast(Camera.CFrame.Position, pt.Position - Camera.CFrame.Position, rp) == nil then
+									bestDist = d; bestPart = pt
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		if bestPart then
+			local alpha = math.clamp(1 / math.max(State.Smoothness, 1), 0.05, 1)
+			Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, bestPart.Position), alpha)
+		end
+	end
+
+	if State.TriggerBot then
+		pcall(function()
+			local t = LocalPlayer:GetMouse().Target
+			local plr = t and (Players:GetPlayerFromCharacter(t.Parent) or Players:GetPlayerFromCharacter(t.Parent and t.Parent.Parent))
+			if plr and plr ~= LocalPlayer then
+				if not (State.TeamCheck and plr.Team and LocalPlayer.Team and plr.Team == LocalPlayer.Team) then
+					if mouse1click then mouse1click() end
+				end
+			end
+		end)
+	end
+end))
+
+TrackConn(RunService.Stepped:Connect(function()
+	if not IsRunning or not LocalPlayer.Character then return end
+	if State.Noclip then
+		for _, p in ipairs(LocalPlayer.Character:GetDescendants()) do
+			if p:IsA("BasePart") and p.CanCollide then
+				if SavedCollide[p] == nil then SavedCollide[p] = true end
+				p.CanCollide = false
+			end
+		end
+	end
+	if State.Invisible then
+		for _, p in ipairs(LocalPlayer.Character:GetDescendants()) do
+			if p:IsA("BasePart") then p.LocalTransparencyModifier = 1 end
+		end
+	end
+end))
+
+TrackConn(UserInputService.JumpRequest:Connect(function()
+	if IsRunning and State.InfiniteJump and LocalPlayer.Character then
+		local h = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+		if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+	end
+end))
+
+TrackConn(LocalPlayer.Idled:Connect(function()
+	if IsRunning and (State.AntiAFK or State.MoneyFarmAFK or State.ServerAFK) then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end
+end))
+
+task.spawn(function()
+	while IsRunning do
+		task.wait(0.35)
+		pcall(function()
+			local ping = math.floor(LocalPlayer:GetNetworkPing() * 1000 + 0.5)
+			local recv = math.floor(StatsService.DataReceiveKbps + 0.5)
+			local send = math.floor(StatsService.DataSendKbps + 0.5)
+			PerfLabel.Text = string.format("FPS: %d | Ping: %d ms | Receive: %d KB/s | Send: %d KB/s", fps, ping, recv, send)
+		end)
+
+		if State.AutoRebirthSelf then
+			for _, r in ipairs(ReplicatedStorage:GetDescendants()) do
+				if r:IsA("RemoteEvent") and string.find(string.lower(r.Name), "rebirth") then
+					pcall(function() r:FireServer() end)
+				end
+			end
+		end
+
+		if State.InfinityRun and State.CodeInput:gsub("%s+", "") ~= "" then
+			local fn = loadstring(State.CodeInput)
+			if fn then pcall(fn) else State.InfinityRun = false end
+		end
+
+		if (State.AutoFarm or State.MoneyFarmAFK) and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+			local hrp = LocalPlayer.Character.HumanoidRootPart
+			local best, dist = nil, math.huge
+			for _, obj in ipairs(Workspace:GetDescendants()) do
+				if obj:IsA("BasePart") and not obj:IsDescendantOf(LocalPlayer.Character) then
+					local n = string.lower(obj.Name)
+					local match = State.MoneyFarmAFK and (string.find(n, "coin") or string.find(n, "cash") or string.find(n, "money"))
+						or (State.AutoFarm and (string.find(n, "enemy") or string.find(n, "mob") or string.find(n, "npc")))
+					if match then
+						local d = (obj.Position - hrp.Position).Magnitude
+						if d < dist then dist = d; best = obj end
+					end
+				end
+			end
+			if best then
+				hrp.CFrame = hrp.CFrame:Lerp(CFrame.new(best.Position + Vector3.new(0, 3, 0)), math.clamp(State.FarmSpeed / 200, 0.15, 1))
+			end
+		end
+	end
+end)
+
+local function CleanupAll()
+	IsRunning = false
+	ApplyFullbright(false); ApplyInvisible(false); ApplyNoclip(false)
+	for i = #Connections, 1, -1 do
+		local c = table.remove(Connections, i)
+		pcall(function() c:Disconnect() end)
+	end
+	for i = #Instances, 1, -1 do
+		local o = table.remove(Instances, i)
+		pcall(function() o:Destroy() end)
+	end
+end
+
+if getgenv then
+	getgenv().DSNPLO_HUB_CLEANUP = CleanupAll
+end
+
+AddLog("เริ่มสคริปต์และรีเซ็ตค่าเริ่มต้นทั้งหมดเรียบร้อยแล้ว")
