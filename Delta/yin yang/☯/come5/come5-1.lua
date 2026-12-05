@@ -5,7 +5,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 -- ตั้งค่ารหัสผ่านและลิงก์/โค้ดที่ต้องการล็อก
-local CORRECT_KEY = "come5"
+local CORRECT_KEY = "3c910f84-6f3d-4953-b660-6398bdbfd508"
 
 local function runUnlockedScript()
 	-- ใส่โค้ดหลัก หรือ loadstring ลิงก์สคริปต์ที่ต้องการรันเมื่อกรอกรหัสถูกตรงนี้
