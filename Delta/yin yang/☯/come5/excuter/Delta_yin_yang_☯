@@ -16,8 +16,8 @@ if getgenv().DeltaMonoSuite and type(getgenv().DeltaMonoSuite.Destroy) == "funct
 end
 
 local Suite = {
-    Name = "DELTA // MONO",
-    Version = "2.0.0",
+    Name = "DELTA_YIN_YANG_☯",
+    Version = "1.0.0",
     IsOpen = true,
     Logs = {},
     Queue = {},
