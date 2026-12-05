@@ -1,1 +1,793 @@
+-- ==========================================
+-- DELTA MONOCHROME EXECUTOR SUITE (NO KEY / STANDALONE)
+-- ==========================================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+local UIS = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local LocalPlayer = Players.LocalPlayer
 
+-- ล้างอินสแตนซ์เดิมหากรันซ้ำ
+if getgenv().DeltaMonoSuite and type(getgenv().DeltaMonoSuite.Destroy) == "function" then
+    pcall(function() getgenv().DeltaMonoSuite:Destroy() end)
+end
+
+local Suite = {
+    Name = "DELTA // MONO",
+    Version = "2.0.0",
+    IsOpen = true,
+    Logs = {},
+    Queue = {},
+    ActiveTasks = {},
+    ActiveConns = {},
+    SpinningIcons = {},
+    Gui = nil
+}
+
+-- ==========================================
+-- 1. ระบบแจ้งเตือน & บันทึก (TOAST + LOG FEED)
+-- ==========================================
+local NotifySystem = {}
+
+function NotifySystem:PushLog(level, title, message)
+    local entry = {
+        Time = os.date("%H:%M:%S"),
+        Level = level or "INFO",
+        Title = tostring(title or "Notice"),
+        Message = tostring(message or "")
+    }
+    table.insert(Suite.Logs, 1, entry)
+    if #Suite.Logs > 120 then
+        table.remove(Suite.Logs)
+    end
+    print(string.format("[%s][%s] %s: %s", entry.Time, entry.Level, entry.Title, entry.Message))
+    if Suite.RefreshLogView then
+        Suite.RefreshLogView()
+    end
+end
+
+function NotifySystem:Show(title, message, duration, kind)
+    duration = duration or 3
+    kind = kind or "INFO"
+    self:PushLog(kind, title, message)
+
+    if not Suite.Gui or not Suite.Gui.ToastLayer then return end
+
+    local card = Instance.new("Frame")
+    card.Size = UDim2.new(1, 0, 0, 56)
+    card.Position = UDim2.new(1, 260, 0, 0)
+    card.BackgroundColor3 = Color3.fromRGB(16, 16, 16)
+    card.BorderSizePixel = 0
+    card.Parent = Suite.Gui.ToastLayer
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = card
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = (kind == "ERR" and Color3.fromRGB(255, 255, 255)) or Color3.fromRGB(190, 190, 190)
+    stroke.Thickness = (kind == "ERR" and 1.8) or 1
+    stroke.Parent = card
+
+    local accent = Instance.new("Frame")
+    accent.Size = UDim2.new(0, 4, 1, -12)
+    accent.Position = UDim2.new(0, 6, 0, 6)
+    accent.BackgroundColor3 = (kind == "ERR" and Color3.fromRGB(120, 120, 120)) or Color3.fromRGB(255, 255, 255)
+    accent.BorderSizePixel = 0
+    accent.Parent = card
+
+    local accentCorner = Instance.new("UICorner")
+    accentCorner.CornerRadius = UDim.new(1, 0)
+    accentCorner.Parent = accent
+
+    local emblem = Instance.new("TextLabel")
+    emblem.Size = UDim2.new(0, 22, 0, 22)
+    emblem.Position = UDim2.new(0, 16, 0, 6)
+    emblem.BackgroundTransparency = 1
+    emblem.Text = "☯"
+    emblem.TextColor3 = Color3.fromRGB(255, 255, 255)
+    emblem.TextSize = 15
+    emblem.Font = Enum.Font.GothamBold
+    emblem.Parent = card
+    table.insert(Suite.SpinningIcons, emblem)
+
+    local tLabel = Instance.new("TextLabel")
+    tLabel.Size = UDim2.new(1, -46, 0, 18)
+    tLabel.Position = UDim2.new(0, 40, 0, 6)
+    tLabel.BackgroundTransparency = 1
+    tLabel.Text = tostring(title)
+    tLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    tLabel.TextXAlignment = Enum.TextXAlignment.Left
+    tLabel.Font = Enum.Font.GothamBold
+    tLabel.TextSize = 12
+    tLabel.Parent = card
+
+    local mLabel = Instance.new("TextLabel")
+    mLabel.Size = UDim2.new(1, -46, 0, 24)
+    mLabel.Position = UDim2.new(0, 40, 0, 24)
+    mLabel.BackgroundTransparency = 1
+    mLabel.Text = tostring(message)
+    mLabel.TextColor3 = Color3.fromRGB(185, 185, 185)
+    mLabel.TextXAlignment = Enum.TextXAlignment.Left
+    mLabel.TextWrapped = true
+    mLabel.Font = Enum.Font.Gotham
+    mLabel.TextSize = 11
+    mLabel.Parent = card
+
+    local enterTween = TweenService:Create(card, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0, 0, 0, 0)
+    })
+    enterTween:Play()
+
+    local t = task.delay(duration, function()
+        if card and card.Parent then
+            local exitTween = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.In), {
+                Position = UDim2.new(1, 260, 0, 0)
+            })
+            exitTween:Play()
+            exitTween.Completed:Wait()
+            for i, icon in ipairs(Suite.SpinningIcons) do
+                if icon == emblem then
+                    table.remove(Suite.SpinningIcons, i)
+                    break
+                end
+            end
+            card:Destroy()
+        end
+    end)
+    table.insert(Suite.ActiveTasks, t)
+end
+
+-- ==========================================
+-- 2. ตัวเช็ก API ของตัวรัน (EXECUTOR PROBE)
+-- ==========================================
+local ExecutorProbe = {}
+ExecutorProbe.TrackedGlobals = {
+    "loadstring", "getgenv", "getrenv", "gethui", "request", "http_request",
+    "setclipboard", "getclipboard", "firetouchinterest", "fireclickdetector",
+    "fireproximityprompt", "getrawmetatable", "setrawmetatable", "hookfunction",
+    "checkcaller", "identifyexecutor", "writefile", "readfile", "isfile", "makefolder"
+}
+
+function ExecutorProbe:GetIdentity()
+    if type(identifyexecutor) == "function" then
+        local ok, name, ver = pcall(identifyexecutor)
+        if ok and name then
+            return tostring(name) .. (ver and (" " .. tostring(ver)) or "")
+        end
+    end
+    return "Delta / Custom Env"
+end
+
+function ExecutorProbe:Scan()
+    local env = (type(getgenv) == "function" and getgenv()) or _G
+    local available = {}
+    local unavailable = {}
+
+    for _, key in ipairs(self.TrackedGlobals) do
+        local fn = env[key] or _G[key]
+        if fn ~= nil then
+            table.insert(available, key .. " (" .. typeof(fn) .. ")")
+        else
+            table.insert(unavailable, key)
+        end
+    end
+
+    return {
+        Identity = self:GetIdentity(),
+        Available = available,
+        Unavailable = unavailable
+    }
+end
+
+function ExecutorProbe:SafeHttpGet(url)
+    if type(url) ~= "string" or not url:match("^https?://") then
+        return false, "รูปแบบลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://"
+    end
+    local ok, res = pcall(function()
+        return game:HttpGet(url, true)
+    end)
+    if ok and type(res) == "string" and #res > 0 then
+        return true, res
+    end
+    local reqFn = (type(request) == "function" and request)
+        or (type(http_request) == "function" and http_request)
+        or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
+    if reqFn then
+        local rOk, rRes = pcall(function()
+            return reqFn({ Url = url, Method = "GET" })
+        end)
+        if rOk and type(rRes) == "table" and type(rRes.Body) == "string" and #rRes.Body > 0 then
+            return true, rRes.Body
+        end
+    end
+    return false, "ดึงข้อมูลจากลิงก์ไม่สำเร็จ"
+end
+
+-- ==========================================
+-- 3. ตัวรันโค้ด & คิวลิงก์สคริปต์ (RUNNER & QUEUE)
+-- ==========================================
+local ScriptRunner = {}
+
+function ScriptRunner:RunSource(code, tag)
+    if type(code) ~= "string" or code:match("^%s*$") then
+        NotifySystem:Show("Runner", "ไม่มีโค้ดให้รัน", 2.5, "ERR")
+        return false
+    end
+    if type(loadstring) ~= "function" then
+        NotifySystem:Show("Runner", "ตัวรันไม่รองรับ loadstring", 3, "ERR")
+        return false
+    end
+
+    local fn, syntaxErr = loadstring(code, "@" .. tostring(tag or "Inline"))
+    if not fn then
+        NotifySystem:Show("Syntax Error", tostring(syntaxErr), 4, "ERR")
+        return false
+    end
+
+    local ok, ret = pcall(fn)
+    if not ok then
+        NotifySystem:Show("Runtime Error", tostring(ret), 4, "ERR")
+        return false
+    end
+
+    NotifySystem:Show("Executed", "รันสคริปต์ [" .. tostring(tag or "Inline") .. "] สำเร็จ", 2.5, "OK")
+    return true, ret
+end
+
+function ScriptRunner:RunLink(url, tag)
+    NotifySystem:Show("Fetcher", "กำลังดึงโค้ดจากลิงก์...", 2, "INFO")
+    local ok, bodyOrErr = ExecutorProbe:SafeHttpGet(url)
+    if not ok then
+        NotifySystem:Show("Fetch Failed", tostring(bodyOrErr), 3.5, "ERR")
+        return false
+    end
+    return self:RunSource(bodyOrErr, tag or url)
+end
+
+function ScriptRunner:EnqueueLink(url)
+    if type(url) ~= "string" or not url:match("^https?://") then
+        NotifySystem:Show("Queue", "ลิงก์ไม่ถูกต้อง", 2.5, "ERR")
+        return
+    end
+    table.insert(Suite.Queue, url)
+    NotifySystem:Show("Queue", "เพิ่มลิงก์เข้าคิวแล้ว (รวม " .. #Suite.Queue .. " รายการ)", 2, "OK")
+    if Suite.RefreshQueueView then
+        Suite.RefreshQueueView()
+    end
+end
+
+function ScriptRunner:RunNextInQueue()
+    if #Suite.Queue == 0 then
+        NotifySystem:Show("Queue", "ไม่มีลิงก์ในคิว", 2, "INFO")
+        return
+    end
+    local nextUrl = table.remove(Suite.Queue, 1)
+    if Suite.RefreshQueueView then
+        Suite.RefreshQueueView()
+    end
+    self:RunLink(nextUrl, "QueueItem")
+end
+
+-- ==========================================
+-- 4. ตัวคุมเธรด & คอนเนกชัน (GUARD & CLEANUP)
+-- ==========================================
+local GuardSystem = {}
+
+function GuardSystem:PurgeAll()
+    local taskCount = #Suite.ActiveTasks
+    local connCount = #Suite.ActiveConns
+
+    for _, t in ipairs(Suite.ActiveTasks) do
+        pcall(function() task.cancel(t) end)
+    end
+    table.clear(Suite.ActiveTasks)
+
+    for _, c in ipairs(Suite.ActiveConns) do
+        pcall(function() c:Disconnect() end)
+    end
+    table.clear(Suite.ActiveConns)
+
+    table.clear(Suite.Queue)
+    if Suite.RefreshQueueView then Suite.RefreshQueueView() end
+
+    NotifySystem:Show("Guard Purge", string.format("หยุด %d เธรด และตัด %d คอนเนกชันแล้ว", taskCount, connCount), 3, "OK")
+end
+
+-- ==========================================
+-- 5. ตัวสำรวจแมพ & จุดเกิด (WORLD & HOP)
+-- ==========================================
+local WorldTools = {}
+
+function WorldTools:GetSpawnTargets()
+    local targets = {}
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if obj:IsA("SpawnLocation") or (obj:IsA("BasePart") and obj.Name:lower():find("spawn")) then
+            table.insert(targets, { Name = obj.Name, CFrame = obj.CFrame + Vector3.new(0, 3.5, 0) })
+        end
+    end
+    return targets
+end
+
+function WorldTools:TeleportTo(cf)
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if root and cf then
+        root.CFrame = cf
+        NotifySystem:Show("Teleport", "ย้ายตำแหน่งตัวละครแล้ว", 2, "OK")
+    else
+        NotifySystem:Show("Teleport", "ไม่พบ HumanoidRootPart", 2.5, "ERR")
+    end
+end
+
+function WorldTools:Respawn()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.Health = 0
+        NotifySystem:Show("Character", "สั่งรีเซ็ตตัวละครแล้ว", 2, "INFO")
+    end
+end
+
+function WorldTools:RejoinServer()
+    NotifySystem:Show("Server", "กำลังเชื่อมต่อเซิร์ฟเวอร์ใหม่...", 3, "INFO")
+    pcall(function()
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+    end)
+end
+
+-- ==========================================
+-- UI โทนขาว-ดำ เหมือนของจริง + โลโก้ ☯ หมุนได้
+-- ==========================================
+local function BuildMonochromeUI()
+    local rootParent = (type(gethui) == "function" and gethui()) or game:GetService("CoreGui")
+    local existing = rootParent:FindFirstChild("DeltaMonoSuiteUI")
+    if existing then existing:Destroy() end
+
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "DeltaMonoSuiteUI"
+    screenGui.ResetOnSpawn = false
+    screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    screenGui.Parent = rootParent
+
+    -- เลเยอร์แจ้งเตือนมุมขวาล่าง
+    local toastLayer = Instance.new("Frame")
+    toastLayer.Name = "ToastLayer"
+    toastLayer.Size = UDim2.new(0, 240, 1, -24)
+    toastLayer.Position = UDim2.new(1, -252, 0, 12)
+    toastLayer.BackgroundTransparency = 1
+    toastLayer.Parent = screenGui
+
+    local toastLayout = Instance.new("UIListLayout")
+    toastLayout.Padding = UDim.new(0, 8)
+    toastLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+    toastLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    toastLayout.Parent = toastLayer
+
+    -- ปุ่มลอยวงกลมขาว-ดำ โลโก้ ☯ หมุนได้ (ลากได้)
+    local floatBtn = Instance.new("TextButton")
+    floatBtn.Name = "FloatToggle"
+    floatBtn.Size = UDim2.new(0, 48, 0, 48)
+    floatBtn.Position = UDim2.new(0, 20, 0.35, 0)
+    floatBtn.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+    floatBtn.Text = "☯"
+    floatBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    floatBtn.TextSize = 26
+    floatBtn.Font = Enum.Font.GothamBold
+    floatBtn.Active = true
+    floatBtn.Draggable = true
+    floatBtn.Parent = screenGui
+
+    local floatCorner = Instance.new("UICorner")
+    floatCorner.CornerRadius = UDim.new(1, 0)
+    floatCorner.Parent = floatBtn
+
+    local floatStroke = Instance.new("UIStroke")
+    floatStroke.Color = Color3.fromRGB(255, 255, 255)
+    floatStroke.Thickness = 2
+    floatStroke.Parent = floatBtn
+    table.insert(Suite.SpinningIcons, floatBtn)
+
+    -- หน้าต่างหลักโทนขาว-ดำ
+    local mainWin = Instance.new("Frame")
+    mainWin.Name = "MainWindow"
+    mainWin.Size = UDim2.new(0, 360, 0, 260)
+    mainWin.Position = UDim2.new(0.5, -180, 0.5, -130)
+    mainWin.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+    mainWin.BorderSizePixel = 0
+    mainWin.Active = true
+    mainWin.Draggable = true
+    mainWin.Parent = screenGui
+
+    local winCorner = Instance.new("UICorner")
+    winCorner.CornerRadius = UDim.new(0, 8)
+    winCorner.Parent = mainWin
+
+    local winStroke = Instance.new("UIStroke")
+    winStroke.Color = Color3.fromRGB(235, 235, 235)
+    winStroke.Thickness = 1.5
+    winStroke.Parent = mainWin
+
+    -- แถบหัวหน้าต่าง
+    local topBar = Instance.new("Frame")
+    topBar.Size = UDim2.new(1, 0, 0, 34)
+    topBar.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    topBar.BorderSizePixel = 0
+    topBar.Parent = mainWin
+
+    local topCorner = Instance.new("UICorner")
+    topCorner.CornerRadius = UDim.new(0, 8)
+    topCorner.Parent = topBar
+
+    local topLogo = Instance.new("TextLabel")
+    topLogo.Size = UDim2.new(0, 24, 0, 24)
+    topLogo.Position = UDim2.new(0, 8, 0, 5)
+    topLogo.BackgroundTransparency = 1
+    topLogo.Text = "☯"
+    topLogo.TextColor3 = Color3.fromRGB(255, 255, 255)
+    topLogo.TextSize = 18
+    topLogo.Font = Enum.Font.GothamBold
+    topLogo.Parent = topBar
+    table.insert(Suite.SpinningIcons, topLogo)
+
+    local titleLbl = Instance.new("TextLabel")
+    titleLbl.Size = UDim2.new(1, -95, 1, 0)
+    titleLbl.Position = UDim2.new(0, 36, 0, 0)
+    titleLbl.BackgroundTransparency = 1
+    titleLbl.Text = Suite.Name .. "  |  " .. ExecutorProbe:GetIdentity()
+    titleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+    titleLbl.Font = Enum.Font.GothamBold
+    titleLbl.TextSize = 11
+    titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+    titleLbl.Parent = topBar
+
+    local minBtn = Instance.new("TextButton")
+    minBtn.Size = UDim2.new(0, 24, 0, 24)
+    minBtn.Position = UDim2.new(1, -56, 0, 5)
+    minBtn.BackgroundColor3 = Color3.fromRGB(32, 32, 32)
+    minBtn.Text = "—"
+    minBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    minBtn.Font = Enum.Font.GothamBold
+    minBtn.TextSize = 12
+    minBtn.Parent = topBar
+
+    local destroyBtn = Instance.new("TextButton")
+    destroyBtn.Size = UDim2.new(0, 24, 0, 24)
+    destroyBtn.Position = UDim2.new(1, -28, 0, 5)
+    destroyBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    destroyBtn.Text = "✕"
+    destroyBtn.TextColor3 = Color3.fromRGB(10, 10, 10)
+    destroyBtn.Font = Enum.Font.GothamBold
+    destroyBtn.TextSize = 12
+    destroyBtn.Parent = topBar
+
+    -- แถบแท็บด้านซ้าย
+    local tabBar = Instance.new("Frame")
+    tabBar.Size = UDim2.new(0, 96, 1, -42)
+    tabBar.Position = UDim2.new(0, 8, 0, 38)
+    tabBar.BackgroundColor3 = Color3.fromRGB(16, 16, 16)
+    tabBar.BorderSizePixel = 0
+    tabBar.Parent = mainWin
+
+    local tabCorner = Instance.new("UICorner")
+    tabCorner.CornerRadius = UDim.new(0, 6)
+    tabCorner.Parent = tabBar
+
+    local tabList = Instance.new("UIListLayout")
+    tabList.Padding = UDim.new(0, 4)
+    tabList.Parent = tabBar
+
+    -- พื้นที่เนื้อหาด้านขวา
+    local bodyArea = Instance.new("Frame")
+    bodyArea.Size = UDim2.new(1, -116, 1, -42)
+    bodyArea.Position = UDim2.new(0, 108, 0, 38)
+    bodyArea.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+    bodyArea.BorderSizePixel = 0
+    bodyArea.Parent = mainWin
+
+    local bodyCorner = Instance.new("UICorner")
+    bodyCorner.CornerRadius = UDim.new(0, 6)
+    bodyCorner.Parent = bodyArea
+
+    local pages = {}
+    local tabButtons = {}
+
+    local function CreatePage(name)
+        local page = Instance.new("ScrollingFrame")
+        page.Name = name .. "_Page"
+        page.Size = UDim2.new(1, -12, 1, -12)
+        page.Position = UDim2.new(0, 6, 0, 6)
+        page.BackgroundTransparency = 1
+        page.ScrollBarThickness = 3
+        page.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+        page.CanvasSize = UDim2.new(0, 0, 0, 320)
+        page.Visible = false
+        page.Parent = bodyArea
+
+        local lay = Instance.new("UIListLayout")
+        lay.Padding = UDim.new(0, 6)
+        lay.Parent = page
+
+        pages[name] = page
+        return page
+    end
+
+    local function MakeActionBtn(parent, label, inverted, onClick)
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, -4, 0, 28)
+        btn.BackgroundColor3 = inverted and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(28, 28, 28)
+        btn.Text = label
+        btn.TextColor3 = inverted and Color3.fromRGB(10, 10, 10) or Color3.fromRGB(255, 255, 255)
+        btn.Font = Enum.Font.GothamSemibold
+        btn.TextSize = 11
+        btn.Parent = parent
+
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 5)
+        c.Parent = btn
+
+        local s = Instance.new("UIStroke")
+        s.Color = Color3.fromRGB(90, 90, 90)
+        s.Thickness = 1
+        s.Parent = btn
+
+        btn.MouseButton1Click:Connect(function()
+            pcall(onClick, btn)
+        end)
+        return btn
+    end
+
+    local function MakeInputBox(parent, placeholder, height)
+        local box = Instance.new("TextBox")
+        box.Size = UDim2.new(1, -4, 0, height or 28)
+        box.BackgroundColor3 = Color3.fromRGB(8, 8, 8)
+        box.PlaceholderText = placeholder
+        box.Text = ""
+        box.TextColor3 = Color3.fromRGB(255, 255, 255)
+        box.PlaceholderColor3 = Color3.fromRGB(120, 120, 120)
+        box.ClearTextOnFocus = false
+        box.TextWrapped = true
+        box.TextXAlignment = Enum.TextXAlignment.Left
+        box.TextYAlignment = Enum.TextYAlignment.Top
+        box.Font = Enum.Font.Code
+        box.TextSize = 11
+        box.Parent = parent
+
+        local c = Instance.new("UICorner")
+        c.CornerRadius = UDim.new(0, 5)
+        c.Parent = box
+
+        local s = Instance.new("UIStroke")
+        s.Color = Color3.fromRGB(130, 130, 130)
+        s.Thickness = 1
+        s.Parent = box
+        return box
+    end
+
+    -- สร้างหน้าแท็บทั้ง 5 หมวด
+    local pRun = CreatePage("Runner")
+    local pApi = CreatePage("API")
+    local pWorld = CreatePage("World")
+    local pGuard = CreatePage("Guard")
+    local pLogs = CreatePage("Logs")
+
+    -- แท็บ 1: Runner (รันโค้ด / ลิงก์ / คิว)
+    local codeBox = MakeInputBox(pRun, "วางโค้ด Lua หรือลิงก์ https://...", 56)
+    MakeActionBtn(pRun, "▶ รันโค้ดทันที", true, function()
+        ScriptRunner:RunSource(codeBox.Text, "EditorBox")
+    end)
+    MakeActionBtn(pRun, "🌐 ดึงและรันจากลิงก์", false, function()
+        ScriptRunner:RunLink(codeBox.Text, "UrlBox")
+    end)
+    MakeActionBtn(pRun, "➕ เพิ่มลิงก์เข้าคิว", false, function()
+        ScriptRunner:EnqueueLink(codeBox.Text)
+    end)
+    local queueStatus = Instance.new("TextLabel")
+    queueStatus.Size = UDim2.new(1, -4, 0, 22)
+    queueStatus.BackgroundTransparency = 1
+    queueStatus.Text = "คิวสคริปต์: 0 รายการ"
+    queueStatus.TextColor3 = Color3.fromRGB(190, 190, 190)
+    queueStatus.TextXAlignment = Enum.TextXAlignment.Left
+    queueStatus.Font = Enum.Font.Gotham
+    queueStatus.TextSize = 11
+    queueStatus.Parent = pRun
+
+    Suite.RefreshQueueView = function()
+        queueStatus.Text = "คิวสคริปต์: " .. #Suite.Queue .. " รายการ"
+    end
+
+    MakeActionBtn(pRun, "⏭ รันตัวถัดไปในคิว", false, function()
+        ScriptRunner:RunNextInQueue()
+    end)
+
+    -- แท็บ 2: API Probe
+    local apiSummary = Instance.new("TextLabel")
+    apiSummary.Size = UDim2.new(1, -4, 0, 120)
+    apiSummary.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+    apiSummary.TextColor3 = Color3.fromRGB(230, 230, 230)
+    apiSummary.TextWrapped = true
+    apiSummary.TextXAlignment = Enum.TextXAlignment.Left
+    apiSummary.TextYAlignment = Enum.TextYAlignment.Top
+    apiSummary.Font = Enum.Font.Code
+    apiSummary.TextSize = 10
+    apiSummary.Text = "กดสแกนเพื่อตรวจ API ของตัวรัน..."
+    apiSummary.Parent = pApi
+
+    MakeActionBtn(pApi, "🔍 สแกนฟังก์ชันตัวรัน", true, function()
+        local rep = ExecutorProbe:Scan()
+        apiSummary.Text = "Env: " .. rep.Identity .. "\nพร้อมใช้ (" .. #rep.Available .. "): " .. table.concat(rep.Available, ", ")
+        NotifySystem:Show("API Probe", "พบ " .. #rep.Available .. " API ที่พร้อมใช้", 2.5, "OK")
+    end)
+
+    MakeActionBtn(pApi, "📋 ก๊อปปี้ผลสแกนลง Clipboard", false, function()
+        local rep = ExecutorProbe:Scan()
+        local out = "Env: " .. rep.Identity .. "\nAvailable:\n- " .. table.concat(rep.Available, "\n- ") .. "\nMissing:\n- " .. table.concat(rep.Unavailable, "\n- ")
+        if type(setclipboard) == "function" then
+            setclipboard(out)
+            NotifySystem:Show("Clipboard", "คัดลอกรายการ API แล้ว", 2, "OK")
+        else
+            NotifySystem:Show("Clipboard", "ตัวรันไม่รองรับ setclipboard", 2.5, "ERR")
+        end
+    end)
+
+    -- แท็บ 3: World & Hop
+    MakeActionBtn(pWorld, "📍 วาร์ปไปจุดเกิดแรกในแมพ", true, function()
+        local list = WorldTools:GetSpawnTargets()
+        if list[1] then
+            WorldTools:TeleportTo(list[1].CFrame)
+        else
+            NotifySystem:Show("World", "ไม่พบ SpawnLocation ในแมพ", 2.5, "ERR")
+        end
+    end)
+    MakeActionBtn(pWorld, "♻ รีเซ็ตตัวละคร", false, function()
+        WorldTools:Respawn()
+    end)
+    MakeActionBtn(pWorld, "🔄 ย้ายไปเซิร์ฟเวอร์ใหม่", false, function()
+        WorldTools:RejoinServer()
+    end)
+
+    -- แท็บ 4: Guard & Cleanup
+    local guardInfo = Instance.new("TextLabel")
+    guardInfo.Size = UDim2.new(1, -4, 0, 56)
+    guardInfo.BackgroundTransparency = 1
+    guardInfo.TextColor3 = Color3.fromRGB(200, 200, 200)
+    guardInfo.TextWrapped = true
+    guardInfo.TextXAlignment = Enum.TextXAlignment.Left
+    guardInfo.Font = Enum.Font.Gotham
+    guardInfo.TextSize = 11
+    guardInfo.Parent = pGuard
+
+    local refreshGuard = task.spawn(function()
+        while task.wait(0.6) do
+            if guardInfo and guardInfo.Parent then
+                guardInfo.Text = string.format("เธรดที่ทำงาน: %d\nคอนเนกชันที่ผูกไว้: %d\nรายการในคิว: %d", #Suite.ActiveTasks, #Suite.ActiveConns, #Suite.Queue)
+            end
+        end
+    end)
+    table.insert(Suite.ActiveTasks, refreshGuard)
+
+    MakeActionBtn(pGuard, "🧹 ล้างเธรด & คอนเนกชันทั้งหมด", true, function()
+        GuardSystem:PurgeAll()
+    end)
+
+    -- แท็บ 5: Logs
+    local logBox = Instance.new("TextLabel")
+    logBox.Size = UDim2.new(1, -4, 0, 145)
+    logBox.BackgroundColor3 = Color3.fromRGB(8, 8, 8)
+    logBox.TextColor3 = Color3.fromRGB(220, 220, 220)
+    logBox.TextWrapped = true
+    logBox.TextXAlignment = Enum.TextXAlignment.Left
+    logBox.TextYAlignment = Enum.TextYAlignment.Top
+    logBox.Font = Enum.Font.Code
+    logBox.TextSize = 10
+    logBox.Text = "ยังไม่มีบันทึก"
+    logBox.Parent = pLogs
+
+    Suite.RefreshLogView = function()
+        if not logBox or not logBox.Parent then return end
+        local lines = {}
+        for i = 1, math.min(10, #Suite.Logs) do
+            local item = Suite.Logs[i]
+            table.insert(lines, string.format("[%s][%s] %s: %s", item.Time, item.Level, item.Title, item.Message))
+        end
+        logBox.Text = (#lines > 0) and table.concat(lines, "\n") or "ยังไม่มีบันทึก"
+    end
+
+    MakeActionBtn(pLogs, "📋 ก๊อปปี้บันทึกทั้งหมด", false, function()
+        local lines = {}
+        for _, item in ipairs(Suite.Logs) do
+            table.insert(lines, string.format("[%s][%s] %s: %s", item.Time, item.Level, item.Title, item.Message))
+        end
+        if type(setclipboard) == "function" then
+            setclipboard(table.concat(lines, "\n"))
+            NotifySystem:Show("Logs", "ก๊อปปี้บันทึกทั้งหมดแล้ว", 2, "OK")
+        end
+    end)
+
+    -- ปุ่มเลือกแท็บ
+    local tabNames = { "Runner", "API", "World", "Guard", "Logs" }
+    local function SelectTab(activeName)
+        for name, page in pairs(pages) do
+            page.Visible = (name == activeName)
+        end
+        for name, btn in pairs(tabButtons) do
+            local isSel = (name == activeName)
+            btn.BackgroundColor3 = isSel and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(24, 24, 24)
+            btn.TextColor3 = isSel and Color3.fromRGB(10, 10, 10) or Color3.fromRGB(255, 255, 255)
+        end
+    end
+
+    for _, tName in ipairs(tabNames) do
+        local tBtn = Instance.new("TextButton")
+        tBtn.Size = UDim2.new(1, -6, 0, 32)
+        tBtn.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+        tBtn.Text = tName
+        tBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        tBtn.Font = Enum.Font.GothamBold
+        tBtn.TextSize = 11
+        tBtn.Parent = tabBar
+
+        local tc = Instance.new("UICorner")
+        tc.CornerRadius = UDim.new(0, 5)
+        tc.Parent = tBtn
+
+        tabButtons[tName] = tBtn
+        tBtn.MouseButton1Click:Connect(function()
+            SelectTab(tName)
+        end)
+    end
+
+    SelectTab("Runner")
+
+    -- การหมุนของโลโก้ ☯ แบบต่อเนื่อง
+    local spinConn = RunService.RenderStepped:Connect(function(dt)
+        for i = #Suite.SpinningIcons, 1, -1 do
+            local icon = Suite.SpinningIcons[i]
+            if icon and icon.Parent then
+                icon.Rotation = (icon.Rotation + dt * 150) % 360
+            else
+                table.remove(Suite.SpinningIcons, i)
+            end
+        end
+    end)
+    table.insert(Suite.ActiveConns, spinConn)
+
+    minBtn.MouseButton1Click:Connect(function()
+        Suite.IsOpen = false
+        mainWin.Visible = false
+        NotifySystem:Show("Minimized", "พับหน้าต่างแล้ว แตะ ☯ เพื่อเปิดใหม่", 2, "INFO")
+    end)
+
+    floatBtn.MouseButton1Click:Connect(function()
+        Suite.IsOpen = not Suite.IsOpen
+        mainWin.Visible = Suite.IsOpen
+    end)
+
+    destroyBtn.MouseButton1Click:Connect(function()
+        Suite:Destroy()
+    end)
+
+    return {
+        ScreenGui = screenGui,
+        MainWindow = mainWin,
+        ToastLayer = toastLayer
+    }
+end
+
+function Suite:Destroy()
+    GuardSystem:PurgeAll()
+    table.clear(self.SpinningIcons)
+    if self.Gui and self.Gui.ScreenGui then
+        pcall(function() self.Gui.ScreenGui:Destroy() end)
+    end
+    self.Gui = nil
+    getgenv().DeltaMonoSuite = nil
+end
+
+Suite.Gui = BuildMonochromeUI()
+getgenv().DeltaMonoSuite = Suite
+NotifySystem:Show("Delta Mono Ready", "โหลดสำเร็จ โหมดขาว-ดำ พร้อมโลโก้ ☯ หมุน", 3, "OK")
