@@ -8,10 +8,8 @@ local playerGui = player:WaitForChild("PlayerGui")
 local CORRECT_KEY = "3c910f84-6f3d-4953-b660-6398bdbfd508"
 
 local function runUnlockedScript()
-	-- ใส่โค้ดหลัก หรือ loadstring ลิงก์สคริปต์ที่ต้องการรันเมื่อกรอกรหัสถูกตรงนี้
-	-- ตัวอย่างเช่น:
-	-- loadstring(game:HttpGet("https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"))()
 	print("รหัสผ่านถูกต้อง! กำลังโหลดสคริปต์...")
+	loadstring(game:HttpGet("https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"))()
 end
 
 -- สร้าง ScreenGui
@@ -115,3 +113,4 @@ keyInput.FocusLost:Connect(function(enterPressed)
 		checkKey()
 	end
 end)
+
