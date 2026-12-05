@@ -10,7 +10,7 @@ local CORRECT_KEY = "come5"
 local function runUnlockedScript()
 	-- ใส่โค้ดหลัก หรือ loadstring ลิงก์สคริปต์ที่ต้องการรันเมื่อกรอกรหัสถูกตรงนี้
 	-- ตัวอย่างเช่น:
-	-- loadstring(game:HttpGet("https://example.com/your-script.lua"))()
+	-- loadstring(game:HttpGet("https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"))()
 	print("รหัสผ่านถูกต้อง! กำลังโหลดสคริปต์...")
 end
 
