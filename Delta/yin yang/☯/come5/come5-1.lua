@@ -5,14 +5,13 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 -- ตั้งค่ารหัสผ่านและลิงก์สคริปต์ (ลิงก์หลัก + ลิงก์รอง)
-local CORRECT_KEY = "3c910f84-6f3d-4953-b660-6398bdbfd508"
-local PRIMARY_SCRIPT_URL = "https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"
-local BACKUP_SCRIPT_URL = "https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Delta/yin%20yang/%E2%98%AF/come5/excuter/RadiusFreezeZone.lua" -- ใส่ลิงก์รองตรงนี้
+local CORRECT_KEYS = {
+	["3c910f84-6f3d-4953-b660-6398bdbfd508"] = true,
+	["come5"] = true,
+}
 
--- ตั้งค่ารหัสผ่านและลิงก์สคริปต์ (ลิงก์หลัก + ลิงก์รอง)
-local CORRECT_KEY = "com5"
 local PRIMARY_SCRIPT_URL = "https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"
-local BACKUP_SCRIPT_URL = "https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Delta/yin%20yang/%E2%98%AF/come5/excuter/RadiusFreezeZone.lua" -- ใส่ลิงก์รองตรงนี้
+local BACKUP_SCRIPT_URL = "https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Delta/yin%20yang/%E2%98%AF/come5/excuter/RadiusFreezeZone.lua"
 
 local function executeRemoteScript(url, label)
 	if type(url) ~= "string" or url == "" or url:find("your%-backup%-script%.lua") then
