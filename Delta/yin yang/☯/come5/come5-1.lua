@@ -1,0 +1,117 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- ตั้งค่ารหัสผ่านและลิงก์/โค้ดที่ต้องการล็อก
+local CORRECT_KEY = "come5"
+
+local function runUnlockedScript()
+	-- ใส่โค้ดหลัก หรือ loadstring ลิงก์สคริปต์ที่ต้องการรันเมื่อกรอกรหัสถูกตรงนี้
+	-- ตัวอย่างเช่น:
+	-- loadstring(game:HttpGet("https://example.com/your-script.lua"))()
+	print("รหัสผ่านถูกต้อง! กำลังโหลดสคริปต์...")
+end
+
+-- สร้าง ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "KeySystemGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+-- กรอบหน้าต่างหลัก
+local frame = Instance.new("Frame")
+frame.Name = "KeyFrame"
+frame.Size = UDim2.new(0, 340, 0, 200)
+frame.Position = UDim2.new(0.5, -170, 0.5, -100)
+frame.BackgroundColor3 = Color3.fromRGB(30, 32, 38)
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+
+local frameCorner = Instance.new("UICorner")
+frameCorner.CornerRadius = UDim.new(0, 12)
+frameCorner.Parent = frame
+
+-- หัวข้อ
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -24, 0, 36)
+titleLabel.Position = UDim2.new(0, 12, 0, 12)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "ระบบยืนยันรหัสผ่าน (Key System)"
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextSize = 18
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.Parent = frame
+
+-- ช่องกรอกรหัสผ่าน
+local keyInput = Instance.new("TextBox")
+keyInput.Name = "KeyInput"
+keyInput.Size = UDim2.new(1, -32, 0, 42)
+keyInput.Position = UDim2.new(0, 16, 0, 58)
+keyInput.BackgroundColor3 = Color3.fromRGB(45, 48, 56)
+keyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyInput.PlaceholderText = "กรอกรหัสผ่านที่นี่..."
+keyInput.PlaceholderColor3 = Color3.fromRGB(160, 165, 175)
+keyInput.Text = ""
+keyInput.ClearTextOnFocus = false
+keyInput.TextSize = 15
+keyInput.Font = Enum.Font.Gotham
+keyInput.Parent = frame
+
+local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 8)
+inputCorner.Parent = keyInput
+
+-- ข้อความแจ้งเตือน
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Name = "StatusLabel"
+statusLabel.Size = UDim2.new(1, -32, 0, 24)
+statusLabel.Position = UDim2.new(0, 16, 0, 106)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = ""
+statusLabel.TextColor3 = Color3.fromRGB(255, 85, 85)
+statusLabel.TextSize = 14
+statusLabel.Font = Enum.Font.GothamMedium
+statusLabel.Parent = frame
+
+-- ปุ่มยืนยันรหัสผ่าน
+local submitButton = Instance.new("TextButton")
+submitButton.Name = "SubmitButton"
+submitButton.Size = UDim2.new(1, -32, 0, 40)
+submitButton.Position = UDim2.new(0, 16, 0, 138)
+submitButton.BackgroundColor3 = Color3.fromRGB(0, 170, 127)
+submitButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+submitButton.Text = "ยืนยันรหัสผ่าน"
+submitButton.TextSize = 16
+submitButton.Font = Enum.Font.GothamBold
+submitButton.Parent = frame
+
+local buttonCorner = Instance.new("UICorner")
+buttonCorner.CornerRadius = UDim.new(0, 8)
+buttonCorner.Parent = submitButton
+
+-- ฟังก์ชันตรวจสอบรหัสผ่าน
+local function checkKey()
+	local enteredKey = keyInput.Text
+
+	if enteredKey == CORRECT_KEY then
+		statusLabel.TextColor3 = Color3.fromRGB(80, 220, 120)
+		statusLabel.Text = "รหัสผ่านถูกต้อง!"
+		task.wait(0.5)
+		screenGui:Destroy()
+		runUnlockedScript()
+	else
+		statusLabel.TextColor3 = Color3.fromRGB(255, 85, 85)
+		statusLabel.Text = "คุณไม่ถูก"
+	end
+end
+
+submitButton.MouseButton1Click:Connect(checkKey)
+
+keyInput.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		checkKey()
+	end
+end)
