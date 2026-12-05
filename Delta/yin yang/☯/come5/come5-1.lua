@@ -4,12 +4,54 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- ตั้งค่ารหัสผ่านและลิงก์/โค้ดที่ต้องการล็อก
+-- ตั้งค่ารหัสผ่านและลิงก์สคริปต์ (ลิงก์หลัก + ลิงก์รอง)
 local CORRECT_KEY = "3c910f84-6f3d-4953-b660-6398bdbfd508"
+local PRIMARY_SCRIPT_URL = "https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"
+local BACKUP_SCRIPT_URL = "https://example.com/your-backup-script.lua" -- ใส่ลิงก์รองตรงนี้
+
+local function executeRemoteScript(url, label)
+	if type(url) ~= "string" or url == "" or url:find("your%-backup%-script%.lua") then
+		return false, label .. " ยังไม่ได้ตั้งค่าลิงก์จริง"
+	end
+
+	local fetchOk, sourceCode = pcall(function()
+		return game:HttpGet(url)
+	end)
+
+	if not fetchOk or type(sourceCode) ~= "string" or #sourceCode == 0 then
+		return false, "ดึงข้อมูลจาก" .. label .. "ไม่สำเร็จ"
+	end
+
+	local compileOk, compiledFnOrErr = pcall(loadstring, sourceCode)
+	if not compileOk or type(compiledFnOrErr) ~= "function" then
+		return false, "โค้ดจาก" .. label .. "มีข้อผิดพลาด: " .. tostring(compiledFnOrErr)
+	end
+
+	local runOk, runErr = pcall(compiledFnOrErr)
+	if not runOk then
+		return false, "รันโค้ดจาก" .. label .. "ไม่สำเร็จ: " .. tostring(runErr)
+	end
+
+	return true, "รัน" .. label .. "สำเร็จ"
+end
 
 local function runUnlockedScript()
-	print("รหัสผ่านถูกต้อง! กำลังโหลดสคริปต์...")
-	loadstring(game:HttpGet("https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"))()
+	print("รหัสผ่านถูกต้อง! กำลังตรวจสอบและโหลดลิงก์หลัก...")
+
+	local primarySuccess, primaryMessage = executeRemoteScript(PRIMARY_SCRIPT_URL, "ลิงก์หลัก")
+	if primarySuccess then
+		print(primaryMessage)
+		return
+	end
+
+	warn("ลิงก์หลักใช้งานไม่ได้ (" .. tostring(primaryMessage) .. ") กำลังสลับไปรันลิงก์รอง...")
+
+	local backupSuccess, backupMessage = executeRemoteScript(BACKUP_SCRIPT_URL, "ลิงก์รอง")
+	if backupSuccess then
+		print(backupMessage)
+	else
+		warn("ลิงก์รองก็ใช้งานไม่ได้เช่นกัน: " .. tostring(backupMessage))
+	end
 end
 
 -- สร้าง ScreenGui
@@ -113,4 +155,3 @@ keyInput.FocusLost:Connect(function(enterPressed)
 		checkKey()
 	end
 end)
-
