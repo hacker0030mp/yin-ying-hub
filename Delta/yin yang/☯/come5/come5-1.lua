@@ -4,18 +4,15 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- ตั้งค่ารหัสผ่านและลิงก์สคริปต์ (ลิงก์หลัก + ลิงก์รอง)
-local CORRECT_KEYS = {
-	["3c910f84-6f3d-4953-b660-6398bdbfd508"] = true,
-	["come5"] = true,
-}
+-- ตั้งค่ารหัสผ่านสำหรับลิงก์รองและลิงก์สคริปต์
+local BACKUP_REQUIRED_KEY = "come5"
 
 local PRIMARY_SCRIPT_URL = "https://api.jnkie.com/api/v1/luascripts/public/4e5b19a1750c6b98863e49c5e21c8ad6cd62395a2e1ca4a4017d3cc8ee9a520c/download"
 local BACKUP_SCRIPT_URL = "https://raw.githubusercontent.com/hacker0030mp/yin-ying-hub/refs/heads/main/Delta/yin%20yang/%E2%98%AF/come5/excuter/RadiusFreezeZone.lua"
 
-local function executeRemoteScript(url, label)
+local function fetchAndCompile(url, label)
 	if type(url) ~= "string" or url == "" or url:find("your%-backup%-script%.lua") then
-		return false, label .. " ยังไม่ได้ตั้งค่าลิงก์จริง"
+		return nil, label .. " ยังไม่ได้ตั้งค่าลิงก์จริง"
 	end
 
 	local fetchOk, sourceCode = pcall(function()
@@ -23,38 +20,55 @@ local function executeRemoteScript(url, label)
 	end)
 
 	if not fetchOk or type(sourceCode) ~= "string" or #sourceCode == 0 then
-		return false, "ดึงข้อมูลจาก" .. label .. "ไม่สำเร็จ"
+		return nil, "ดึงข้อมูลจาก" .. label .. "ไม่สำเร็จ"
 	end
 
 	local compileOk, compiledFnOrErr = pcall(loadstring, sourceCode)
 	if not compileOk or type(compiledFnOrErr) ~= "function" then
-		return false, "โค้ดจาก" .. label .. "มีข้อผิดพลาด: " .. tostring(compiledFnOrErr)
+		return nil, "โค้ดจาก" .. label .. "มีข้อผิดพลาด: " .. tostring(compiledFnOrErr)
 	end
 
-	local runOk, runErr = pcall(compiledFnOrErr)
-	if not runOk then
-		return false, "รันโค้ดจาก" .. label .. "ไม่สำเร็จ: " .. tostring(runErr)
-	end
-
-	return true, "รัน" .. label .. "สำเร็จ"
+	return compiledFnOrErr, nil
 end
 
-local function runUnlockedScript()
-	print("รหัสผ่านถูกต้อง! กำลังตรวจสอบและโหลดลิงก์หลัก...")
+-- ตรวจสอบลิงก์หลักก่อนว่าจะใช้ได้ไหม
+local primaryFn, primaryErr = fetchAndCompile(PRIMARY_SCRIPT_URL, "ลิงก์หลัก")
+local useBackup = (primaryFn == nil)
+local backupFn, backupErr = nil, nil
 
-	local primarySuccess, primaryMessage = executeRemoteScript(PRIMARY_SCRIPT_URL, "ลิงก์หลัก")
-	if primarySuccess then
-		print(primaryMessage)
-		return
+if useBackup then
+	warn("ลิงก์หลักใช้งานไม่ได้ (" .. tostring(primaryErr) .. ") ต้องใช้คีย์ '" .. BACKUP_REQUIRED_KEY .. "' เพื่อเปิดลิงก์รอง")
+	backupFn, backupErr = fetchAndCompile(BACKUP_SCRIPT_URL, "ลิงก์รอง")
+end
+
+local function runUnlockedScript(enteredKey)
+	if not useBackup and primaryFn then
+		print("รหัสผ่านผ่านเงื่อนไข! กำลังรันลิงก์หลัก...")
+		local runOk, runErr = pcall(primaryFn)
+		if runOk then
+			print("รันลิงก์หลักสำเร็จ")
+			return
+		end
+		warn("รันลิงก์หลักไม่สำเร็จ: " .. tostring(runErr) .. " กำลังสลับไปลิงก์รอง...")
+		if not backupFn then
+			backupFn, backupErr = fetchAndCompile(BACKUP_SCRIPT_URL, "ลิงก์รอง")
+		end
+		if enteredKey ~= BACKUP_REQUIRED_KEY then
+			warn("ลิงก์รองต้องใช้รหัสผ่าน '" .. BACKUP_REQUIRED_KEY .. "' เท่านั้น")
+			return
+		end
 	end
 
-	warn("ลิงก์หลักใช้งานไม่ได้ (" .. tostring(primaryMessage) .. ") กำลังสลับไปรันลิงก์รอง...")
-
-	local backupSuccess, backupMessage = executeRemoteScript(BACKUP_SCRIPT_URL, "ลิงก์รอง")
-	if backupSuccess then
-		print(backupMessage)
+	if backupFn then
+		print("รหัสผ่านถูกต้อง! กำลังรันลิงก์รอง...")
+		local runOk, runErr = pcall(backupFn)
+		if runOk then
+			print("รันลิงก์รองสำเร็จ")
+		else
+			warn("รันลิงก์รองไม่สำเร็จ: " .. tostring(runErr))
+		end
 	else
-		warn("ลิงก์รองก็ใช้งานไม่ได้เช่นกัน: " .. tostring(backupMessage))
+		warn("ลิงก์รองก็ใช้งานไม่ได้เช่นกัน: " .. tostring(backupErr))
 	end
 end
 
@@ -96,7 +110,7 @@ keyInput.Size = UDim2.new(1, -32, 0, 42)
 keyInput.Position = UDim2.new(0, 16, 0, 58)
 keyInput.BackgroundColor3 = Color3.fromRGB(45, 48, 56)
 keyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
-keyInput.PlaceholderText = "กรอกรหัสผ่านที่นี่..."
+keyInput.PlaceholderText = if useBackup then "กรอกรหัสผ่านสำหรับลิงก์รอง..." else "กรอกรหัสผ่านหรือเว้นว่างได้เลย..."
 keyInput.PlaceholderColor3 = Color3.fromRGB(160, 165, 175)
 keyInput.Text = ""
 keyInput.ClearTextOnFocus = false
@@ -140,12 +154,16 @@ buttonCorner.Parent = submitButton
 local function checkKey()
 	local enteredKey = keyInput.Text
 
-	if enteredKey == CORRECT_KEY then
+	-- ถ้าลิงก์หลักใช้งานได้: ใส่คีย์อะไรก็ได้ หรือเว้นว่างก็ได้
+	-- ถ้าลิงก์หลักใช้งานไม่ได้ (ต้องใช้ลิงก์รอง): ต้องกรอกเป็น come5 เท่านั้น
+	local isValid = (not useBackup) or (enteredKey == BACKUP_REQUIRED_KEY)
+
+	if isValid then
 		statusLabel.TextColor3 = Color3.fromRGB(80, 220, 120)
 		statusLabel.Text = "รหัสผ่านถูกต้อง!"
 		task.wait(0.5)
 		screenGui:Destroy()
-		runUnlockedScript()
+		runUnlockedScript(enteredKey)
 	else
 		statusLabel.TextColor3 = Color3.fromRGB(255, 85, 85)
 		statusLabel.Text = "คุณไม่ถูก"
@@ -159,3 +177,4 @@ keyInput.FocusLost:Connect(function(enterPressed)
 		checkKey()
 	end
 end)
+	
